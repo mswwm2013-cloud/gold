@@ -1,0 +1,3090 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>黄金盯盘</title>
+    <!-- PWA 独立全屏应用与状态栏适配 (Vivo X90 Pro+ OriginOS / Chrome / Edge / Safari) -->
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="黄金盯盘">
+    <meta name="application-name" content="黄金盯盘">
+    <meta name="theme-color" content="#0b0f17">
+    <!-- 防缓存策略，确保静态托管更新后刷新即拉取最新代码 -->
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <link id="pwa-favicon" rel="icon" type="image/png">
+    <link id="pwa-apple-icon" rel="apple-touch-icon">
+    <link id="pwa-manifest" rel="manifest">
+    <style>
+        /* ==========================================
+           深色金融终端设计系统 (Pure CSS, 零外部依赖)
+           ========================================== */
+        :root {
+            --bg-base: #0b0f17;
+            --bg-card: #131a26;
+            --bg-card-alt: #0f1520;
+            --bg-input: #0a0e16;
+            --border: #1e293b;
+            --border-gold: rgba(245, 183, 49, 0.38);
+            --gold: #f5b731;
+            --gold-dim: rgba(245, 183, 49, 0.14);
+            --up: #ef4444;       /* 中国市场习惯：红涨 */
+            --up-dim: rgba(239, 68, 68, 0.14);
+            --down: #22c55e;     /* 中国市场习惯：绿跌 */
+            --down-dim: rgba(34, 197, 94, 0.14);
+            --warn: #f59e0b;
+            --warn-dim: rgba(245, 158, 11, 0.14);
+            --text-main: #f8fafc;
+            --text-sub: #94a3b8;
+            --text-muted: #64748b;
+            --radius-lg: 16px;
+            --radius-md: 12px;
+            --radius-sm: 8px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            font-family: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+            font-size: 14px;
+            line-height: 1.45;
+            min-height: 100vh;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .tabular-nums { font-variant-numeric: tabular-nums; }
+
+        .app-shell {
+            max-width: 480px;
+            margin: 0 auto;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-base);
+            position: relative;
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* 顶部吸顶导航栏（兼容手机挖孔屏安全区） */
+        .top-header {
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            background: rgba(11, 15, 23, 0.94);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border-bottom: 1px solid var(--border);
+            padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
+        }
+
+        .header-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .brand-wrap { min-width: 0; }
+
+        .brand-title {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 15px;
+            font-weight: 800;
+            color: #fff;
+            letter-spacing: -0.2px;
+        }
+
+        .pwa-badge {
+            font-size: 9px;
+            font-weight: 800;
+            padding: 1px 5px;
+            border-radius: 4px;
+            background: var(--gold-dim);
+            border: 1px solid var(--border-gold);
+            color: var(--gold);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--gold);
+            display: inline-block;
+            flex-shrink: 0;
+        }
+        .status-dot.live { background: var(--down); box-shadow: 0 0 8px rgba(34, 197, 94, 0.7); }
+        .status-dot.offline { background: var(--up); box-shadow: 0 0 8px rgba(239, 68, 68, 0.7); }
+        .status-dot.syncing { background: var(--gold); animation: pulse 1s infinite; }
+
+        .sync-meta {
+            font-size: 10px;
+            color: var(--text-sub);
+            margin-top: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            flex-shrink: 0;
+        }
+
+        .sub-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            margin-top: 8px;
+            padding-top: 7px;
+            border-top: 1px solid rgba(30, 41, 59, 0.75);
+        }
+
+        .btn-chip {
+            min-height: 30px;
+            padding: 0 8px;
+            border-radius: var(--radius-sm);
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            color: #cbd5e1;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            transition: transform 0.12s ease, border-color 0.15s ease;
+            white-space: nowrap;
+        }
+        .btn-chip:active { transform: scale(0.95); }
+        .btn-chip.gold-text { color: var(--gold); }
+        .btn-chip.primary {
+            background: var(--gold);
+            border-color: var(--gold);
+            color: #0b0f17;
+            font-weight: 800;
+            padding: 0 10px;
+        }
+
+        .offline-banner {
+            margin-top: 8px;
+            padding: 6px 10px;
+            border-radius: var(--radius-sm);
+            background: rgba(239, 68, 68, 0.14);
+            border: 1px solid rgba(239, 68, 68, 0.35);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 11px;
+            color: #fecaca;
+        }
+
+        .compact-ticker {
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid rgba(30, 41, 59, 0.8);
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+        .compact-pill {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 6px 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 12px;
+        }
+        .compact-pill .lbl { font-size: 10px; color: var(--text-sub); }
+        .compact-pill .val-cny { font-weight: 800; color: var(--gold); }
+        .compact-pill .val-xau { font-weight: 800; color: #fff; }
+
+        .main-content {
+            flex: 1;
+            padding: 12px 14px calc(88px + env(safe-area-inset-bottom));
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .tab-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .hidden { display: none !important; }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 14px;
+            transition: background-color 0.35s ease, border-color 0.35s ease;
+        }
+        .card.gold-border {
+            border-color: var(--border-gold);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+        }
+        .card.flash-up { border-color: var(--up) !important; background-color: rgba(239, 68, 68, 0.12) !important; }
+        .card.flash-down { border-color: var(--down) !important; background-color: rgba(34, 197, 94, 0.12) !important; }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .card-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .title-bar {
+            width: 4px;
+            height: 14px;
+            border-radius: 99px;
+            background: var(--gold);
+            display: inline-block;
+        }
+
+        /* 策略触发提醒横幅 */
+        .alert-banner {
+            border-radius: var(--radius-md);
+            padding: 10px 12px;
+            border: 1px solid var(--border-gold);
+            background: var(--gold-dim);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            cursor: pointer;
+        }
+        .alert-banner.danger {
+            border-color: rgba(239, 68, 68, 0.5);
+            background: rgba(239, 68, 68, 0.14);
+        }
+        .alert-banner.success {
+            border-color: rgba(34, 197, 94, 0.5);
+            background: rgba(34, 197, 94, 0.14);
+        }
+        .alert-tag {
+            font-size: 10px;
+            font-weight: 800;
+            padding: 2px 6px;
+            border-radius: 5px;
+            background: var(--gold);
+            color: #0b0f17;
+            flex-shrink: 0;
+        }
+        .alert-banner.danger .alert-tag { background: var(--up); color: #fff; }
+        .alert-banner.success .alert-tag { background: var(--down); color: #0b0f17; }
+        .alert-text {
+            font-size: 11px;
+            font-weight: 600;
+            color: #f8fafc;
+            flex: 1;
+            min-width: 0;
+            line-height: 1.4;
+        }
+
+        .bank-select {
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            color: #fff;
+            font-size: 12px;
+            font-weight: 700;
+            border-radius: var(--radius-sm);
+            padding: 5px 8px;
+            outline: none;
+        }
+        .bank-select:focus { border-color: var(--gold); }
+
+        .btn-calibrate {
+            min-height: 30px;
+            padding: 0 10px;
+            border-radius: var(--radius-sm);
+            background: var(--gold-dim);
+            border: 1px solid var(--border-gold);
+            color: var(--gold);
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .btn-calibrate:active { transform: scale(0.95); }
+
+        .quote-grid {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 10px;
+            margin: 6px 0 10px;
+        }
+        .big-price-wrap {
+            display: flex;
+            align-items: baseline;
+            gap: 3px;
+            margin-top: 2px;
+        }
+        .big-currency { font-size: 15px; font-weight: 800; color: var(--gold); }
+        .big-price { font-size: 32px; font-weight: 800; color: #fff; letter-spacing: -0.8px; line-height: 1; }
+        .sub-change { font-size: 11px; font-weight: 700; margin-top: 5px; }
+        .text-up { color: var(--up); }
+        .text-down { color: var(--down); }
+        .text-gold { color: var(--gold); }
+        .text-sub { color: var(--text-sub); }
+        .text-muted { color: var(--text-muted); }
+
+        .sell-box {
+            background: rgba(10, 14, 22, 0.85);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 8px 12px;
+            text-align: right;
+            flex-shrink: 0;
+        }
+        .sell-price { font-size: 16px; font-weight: 800; color: var(--gold); margin-top: 2px; }
+
+        .info-strip {
+            background: rgba(10, 14, 22, 0.72);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 8px 10px;
+            font-size: 10px;
+            color: var(--text-sub);
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .strip-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 6px;
+            border-radius: 5px;
+            font-size: 10px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        .badge-gold { background: var(--gold-dim); color: var(--gold); }
+        .badge-up { background: var(--up-dim); color: var(--up); }
+        .badge-down { background: var(--down-dim); color: var(--down); }
+        .badge-slate { background: rgba(148, 163, 184, 0.12); color: #cbd5e1; }
+
+        .xau-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .xau-dist-bar {
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px dashed rgba(30, 41, 59, 0.9);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 10px;
+            color: var(--text-sub);
+        }
+
+        .metric-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .metric-box {
+            background: var(--bg-card-alt);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 8px;
+        }
+        .metric-lbl { font-size: 10px; color: var(--text-sub); }
+        .metric-val { font-size: 13px; font-weight: 800; color: #fff; margin-top: 2px; }
+
+        .progress-track {
+            width: 100%;
+            height: 8px;
+            background: var(--bg-input);
+            border-radius: 99px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            margin: 6px 0;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #d97706, var(--gold));
+            border-radius: 99px;
+            transition: width 0.4s ease;
+        }
+
+        /* 分时图 Canvas */
+        .chart-tabs {
+            display: inline-flex;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 3px;
+            gap: 3px;
+        }
+        .chart-tab-btn {
+            border: none;
+            background: transparent;
+            color: var(--text-sub);
+            font-size: 11px;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        .chart-tab-btn.active {
+            background: var(--gold);
+            color: #0b0f17;
+        }
+        .chart-wrap {
+            width: 100%;
+            height: 160px;
+            position: relative;
+            margin-top: 8px;
+        }
+        #intraday-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            border-radius: var(--radius-sm);
+            background: var(--bg-input);
+            touch-action: none;
+        }
+
+        /* 倒T策略卡片 */
+        .tier-card {
+            background: var(--bg-card-alt);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 12px;
+            cursor: pointer;
+            transition: border-color 0.2s ease, transform 0.12s ease;
+        }
+        .tier-card:active { transform: scale(0.99); }
+        .tier-card.featured {
+            border-color: var(--border-gold);
+            background: linear-gradient(135deg, rgba(245, 183, 49, 0.08), rgba(19, 26, 38, 0.95));
+        }
+        .tier-card.triggered-sell {
+            border-color: var(--up);
+            box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.35);
+        }
+        .tier-card.triggered-buy {
+            border-color: var(--down);
+            box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.35);
+        }
+        .tier-prices {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin: 8px 0 6px;
+        }
+        .tier-pbox {
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 6px 8px;
+        }
+
+        /* 纪律警示卡 */
+        .discipline-card {
+            background: linear-gradient(180deg, rgba(245, 158, 11, 0.12), rgba(239, 68, 68, 0.06));
+            border: 1px solid rgba(245, 158, 11, 0.45);
+            border-radius: var(--radius-lg);
+            padding: 14px;
+        }
+        .discipline-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 8px;
+            font-size: 12px;
+            color: #e2e8f0;
+        }
+        .discipline-list li {
+            display: flex;
+            gap: 8px;
+            align-items: flex-start;
+        }
+        .d-num {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--warn);
+            color: #0b0f17;
+            font-size: 11px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+
+        .form-grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+        .field-lbl {
+            display: block;
+            font-size: 11px;
+            color: var(--text-sub);
+            margin-bottom: 4px;
+        }
+        .field-input {
+            width: 100%;
+            min-height: 38px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 0 10px;
+            color: #fff;
+            font-size: 13px;
+            font-weight: 700;
+            outline: none;
+        }
+        .field-input:focus { border-color: var(--gold); }
+
+        .btn-full {
+            width: 100%;
+            min-height: 42px;
+            border-radius: var(--radius-md);
+            border: none;
+            background: var(--gold);
+            color: #0b0f17;
+            font-size: 13px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+        .btn-full:active { transform: scale(0.98); }
+        .btn-outline {
+            width: 100%;
+            min-height: 42px;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border);
+            background: var(--bg-input);
+            color: #cbd5e1;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        /* 7x24 实时快讯流样式 */
+        .wire-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 350px;
+            overflow-y: auto;
+            padding-right: 2px;
+        }
+        .wire-item {
+            background: var(--bg-card-alt);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 9px 10px;
+            font-size: 12px;
+            line-height: 1.5;
+            color: #e2e8f0;
+        }
+        .wire-item.gold-hit {
+            border-color: var(--border-gold);
+            background: linear-gradient(135deg, rgba(245, 183, 49, 0.09), rgba(15, 21, 32, 0.96));
+        }
+        .wire-meta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            margin-bottom: 4px;
+            font-size: 10px;
+            color: var(--text-sub);
+        }
+        .filter-pills {
+            display: inline-flex;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 2px;
+            gap: 2px;
+        }
+        .filter-pill {
+            border: none;
+            background: transparent;
+            color: var(--text-sub);
+            font-size: 10px;
+            font-weight: 700;
+            padding: 4px 8px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        .filter-pill.active {
+            background: var(--gold);
+            color: #0b0f17;
+        }
+
+        /* 时间轴财经日历 */
+        .timeline {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            position: relative;
+            padding-left: 14px;
+        }
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 4px;
+            top: 6px;
+            bottom: 6px;
+            width: 2px;
+            background: var(--border);
+        }
+        .tl-item {
+            position: relative;
+            background: var(--bg-card-alt);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 10px 12px;
+        }
+        .tl-item.highlight {
+            border-color: rgba(239, 68, 68, 0.5);
+            background: rgba(239, 68, 68, 0.08);
+        }
+        .tl-dot {
+            position: absolute;
+            left: -14px;
+            top: 14px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--gold);
+            border: 2px solid var(--bg-base);
+        }
+        .tl-item.highlight .tl-dot { background: var(--up); box-shadow: 0 0 8px var(--up); }
+
+        /* 7天点位标尺 */
+        .ruler-container {
+            position: relative;
+            padding: 6px 0;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .ruler-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 10px;
+            border-radius: var(--radius-sm);
+            background: var(--bg-card-alt);
+            border: 1px solid var(--border);
+            font-size: 12px;
+        }
+        .ruler-row.res { border-left: 3px solid var(--up); }
+        .ruler-row.sup { border-left: 3px solid var(--down); }
+        .ruler-row.pivot { border-left: 3px solid var(--warn); background: rgba(245, 158, 11, 0.08); }
+        .ruler-live-marker {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 7px 10px;
+            border-radius: var(--radius-sm);
+            background: var(--gold-dim);
+            border: 1px solid var(--gold);
+            color: var(--gold);
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+        /* 底部 4-Tab 固定导航栏 */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100%;
+            max-width: 480px;
+            background: rgba(11, 15, 23, 0.96);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border-top: 1px solid var(--border);
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+            z-index: 45;
+        }
+        .nav-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            padding: 5px 0;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: color 0.15s ease;
+        }
+        .nav-btn.active { color: var(--gold); }
+        .nav-btn svg { width: 20px; height: 20px; }
+
+        /* 弹窗系统 */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 60;
+            background: rgba(0, 0, 0, 0.78);
+            backdrop-filter: blur(4px);
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            padding: 12px;
+        }
+        @media (min-width: 520px) {
+            .modal-backdrop { align-items: center; }
+        }
+        .modal-sheet {
+            width: 100%;
+            max-width: 440px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+            max-height: 85vh;
+            overflow-y: auto;
+        }
+
+        /* Toast 轻提示 */
+        .toast {
+            position: fixed;
+            top: 72px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-10px);
+            background: rgba(19, 26, 38, 0.96);
+            border: 1px solid var(--border-gold);
+            color: #fff;
+            padding: 8px 14px;
+            border-radius: 99px;
+            font-size: 12px;
+            font-weight: 600;
+            z-index: 80;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.25s ease;
+            white-space: nowrap;
+            max-width: 90vw;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.45);
+        }
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.35; }
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .spin { animation: spin 0.9s linear infinite; }
+    </style>
+</head>
+<body>
+    <div class="app-shell">
+        <!-- ================= 顶部吸顶栏 ================= -->
+        <header class="top-header">
+            <div class="header-row">
+                <div class="brand-wrap">
+                    <div class="brand-title">
+                        <span id="status-dot" class="status-dot syncing"></span>
+                        <span>黄金盯盘</span>
+                        <span class="pwa-badge">PWA全屏版</span>
+                    </div>
+                    <div id="sync-meta" class="sync-meta tabular-nums">初始化实时通道中...</div>
+                </div>
+                <div class="header-actions">
+                    <button class="btn-chip" onclick="openSourceModal()">数据源</button>
+                    <button id="btn-interval" class="btn-chip gold-text tabular-nums" onclick="cycleRefreshInterval()">10秒</button>
+                    <button class="btn-chip primary" onclick="syncLivePrices(true)">
+                        <svg id="sync-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                            <path d="M3 3v5h5"/>
+                            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+                            <path d="M16 16h5v5"/>
+                        </svg>
+                        <span>同步</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 方案一专属工具栏：诊断 · 备份/迁移 · 刷新版本 -->
+            <div class="sub-toolbar">
+                <div style="display:flex;align-items:center;gap:5px;">
+                    <button class="btn-chip" onclick="openDiagModal()">🔍 诊断</button>
+                    <button class="btn-chip gold-text" onclick="openBackupModal()">⇄ 备份/迁移</button>
+                </div>
+                <button class="btn-chip" onclick="forceReloadApp()" title="带时间戳强刷最新托管部署版本">↻ 刷新版本</button>
+            </div>
+
+            <!-- 离线快照提示条 -->
+            <div id="offline-banner" class="offline-banner hidden">
+                <span id="offline-banner-text">离线快照 · 接口暂不可达，已保留最近真实报价</span>
+                <div style="display:flex;gap:6px;flex-shrink:0;">
+                    <button class="btn-chip" style="min-height:24px;background:var(--up);border-color:var(--up);color:#fff;" onclick="syncLivePrices(true)">重试</button>
+                    <button class="btn-chip" style="min-height:24px;" onclick="openCalibrateModal()">校准</button>
+                </div>
+            </div>
+
+            <!-- 精简双核心报价条（Tab 2-4 或滚动时显示） -->
+            <div id="compact-ticker" class="compact-ticker hidden">
+                <div class="compact-pill">
+                    <span class="lbl">国内银行金价</span>
+                    <span id="compact-cny" class="val-cny tabular-nums">¥784.50</span>
+                </div>
+                <div class="compact-pill">
+                    <span class="lbl">伦敦金现</span>
+                    <span id="compact-xau" class="val-xau tabular-nums">$3,628.50</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- ================= 主内容区 ================= -->
+        <main class="main-content">
+
+            <!-- ================= TAB 1: 盯盘 ================= -->
+            <section id="tab-overview" class="tab-panel">
+
+                <!-- 1. 破位警戒横幅 -->
+                <div id="strategy-alert-banner" class="alert-banner danger" onclick="switchTab('strategy')">
+                    <span id="strategy-alert-tag" class="alert-tag">破位警戒</span>
+                    <span id="strategy-alert-text" class="alert-text">伦敦金现跌破 $3,656（国内约 ¥790）短期分水岭，严禁未高抛直接接飞刀，关注 $3,600（¥778）支撑</span>
+                    <span style="font-size:11px;font-weight:800;color:var(--gold);flex-shrink:0;">策略 →</span>
+                </div>
+
+                <!-- 2. 主卡：国内银行实时金价 (RMB/g · 24H跟盘) -->
+                <div id="card-cny" class="card gold-border">
+                    <div class="card-header" style="margin-bottom:6px;">
+                        <div style="display:flex;align-items:center;gap:6px;">
+                            <span class="title-bar"></span>
+                            <select id="bank-selector" class="bank-select" onchange="onBankChange(this.value)">
+                                <option value="icbc">工商银行 · 积存金</option>
+                                <option value="ccb">建设银行 · 易存金</option>
+                                <option value="abc">农业银行 · 存金通</option>
+                                <option value="boc">中国银行 · 积存金</option>
+                                <option value="cmb">招商银行 · 黄金账户</option>
+                            </select>
+                        </div>
+                        <button class="btn-calibrate" onclick="openCalibrateModal()">校准银行价</button>
+                    </div>
+
+                    <div class="quote-grid">
+                        <div>
+                            <div style="font-size:10px;color:var(--text-sub);">实时买入/积存价 (RMB/g)</div>
+                            <div class="big-price-wrap">
+                                <span class="big-currency">¥</span>
+                                <span id="price-cny" class="big-price tabular-nums">784.50</span>
+                            </div>
+                            <div id="change-cny" class="sub-change tabular-nums text-down">-¥15.77 (-2.01%)</div>
+                        </div>
+                        <div class="sell-box">
+                            <div style="font-size:10px;color:var(--text-sub);">实时赎回/卖出价</div>
+                            <div id="price-cny-sell" class="sell-price tabular-nums">¥781.00</div>
+                            <div id="bank-bidask-label" style="font-size:10px;color:var(--text-muted);" class="tabular-nums">银行点差 ¥3.50/g</div>
+                        </div>
+                    </div>
+
+                    <div class="info-strip tabular-nums">
+                        <div class="strip-top">
+                            <span id="cny-mode-badge" style="color:var(--gold);font-weight:700;">24H银行实时联动</span>
+                            <span id="sge-session-badge" class="badge badge-slate">时段检测中</span>
+                        </div>
+                        <div id="cny-breakdown">
+                            沪金Au99.99参考 ¥795.00 | 汇率 6.7010 | 银行点差/溢价 +¥2.84
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. 副卡：伦敦金现 (XAU/USD) -->
+                <div id="card-xau" class="card">
+                    <div class="xau-row">
+                        <div style="min-width:0;">
+                            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                                <span style="font-size:13px;font-weight:800;color:#fff;">伦敦金现</span>
+                                <span style="font-size:10px;color:var(--text-muted);font-weight:600;">XAU/USD</span>
+                                <span id="xau-level-badge" class="badge badge-up">⚠️ 跌破 $3,656 警戒</span>
+                            </div>
+                            <div style="display:flex;align-items:baseline;gap:8px;margin-top:6px;">
+                                <span style="font-size:22px;font-weight:800;color:#fff;" class="tabular-nums">$<span id="price-xau">3,628.50</span></span>
+                                <span id="change-xau" class="tabular-nums text-down" style="font-size:12px;font-weight:700;">-$74.50 (-2.01%)</span>
+                            </div>
+                        </div>
+                        <div style="text-align:right;flex-shrink:0;">
+                            <div style="font-size:10px;color:var(--text-sub);" class="tabular-nums">
+                                高 <b id="xau-high" style="color:#e2e8f0;">3,708.50</b> · 低 <b id="xau-low" style="color:#e2e8f0;">3,625.00</b>
+                            </div>
+                            <div style="margin-top:6px;display:flex;justify-content:flex-end;gap:5px;">
+                                <span id="xau-source-pill" class="badge badge-slate">离线快照</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="xau-dist-bar tabular-nums">
+                        <span>距分水岭 $3,656：<b id="dist-support" class="text-up">-$27.50</b></span>
+                        <span>距下方支撑 $3,600：<b id="dist-resist" class="text-down">+$28.50</b></span>
+                    </div>
+                </div>
+
+                <!-- 4. 800g 积存金持仓与回本进度卡片 -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <span class="title-bar"></span>
+                            <span>积存金持仓与回本进度</span>
+                        </div>
+                        <button class="btn-chip" onclick="openPosModal()">编辑持仓</button>
+                    </div>
+
+                    <div class="metric-grid tabular-nums">
+                        <div class="metric-box">
+                            <div class="metric-lbl">当前持仓</div>
+                            <div id="pos-grams" class="metric-val">800g</div>
+                        </div>
+                        <div class="metric-box">
+                            <div class="metric-lbl">原始均价</div>
+                            <div id="pos-orig-avg" class="metric-val">¥935.00</div>
+                        </div>
+                        <div class="metric-box">
+                            <div class="metric-lbl">摊薄均价</div>
+                            <div id="pos-eff-avg" class="metric-val text-gold">¥935.00</div>
+                        </div>
+                        <div class="metric-box">
+                            <div class="metric-lbl">当前市值</div>
+                            <div id="pos-mkt-val" class="metric-val">¥627,600</div>
+                        </div>
+                        <div class="metric-box">
+                            <div class="metric-lbl">浮动盈亏</div>
+                            <div id="pos-pnl" class="metric-val text-down">-¥120,400</div>
+                        </div>
+                        <div class="metric-box">
+                            <div class="metric-lbl">累计做T净收益</div>
+                            <div id="pos-t-profit" class="metric-val text-gold">+¥0</div>
+                        </div>
+                    </div>
+
+                    <div style="display:flex;justify-content:space-between;font-size:11px;" class="tabular-nums">
+                        <span class="text-sub">回本进度 (现价 / 摊薄均价)</span>
+                        <span id="pos-recovery-pct" style="font-weight:800;color:var(--gold);">83.90%</span>
+                    </div>
+                    <div class="progress-track">
+                        <div id="pos-recovery-bar" class="progress-fill" style="width:83.9%;"></div>
+                    </div>
+                    <div id="pos-gap-text" style="font-size:10px;color:var(--text-muted);" class="tabular-nums">
+                        距回本还差 +¥150.50/g (+19.18%) · 严守纪律，静待反抽高抛降本
+                    </div>
+                </div>
+
+                <!-- 5. 实时分时走势图 (支持触控查看点位) -->
+                <div class="card">
+                    <div class="card-header" style="margin-bottom:4px;">
+                        <div class="chart-tabs">
+                            <button id="btn-chart-cny" class="chart-tab-btn active" onclick="switchChartMode('cny')">银行金价(¥)</button>
+                            <button id="btn-chart-xau" class="chart-tab-btn" onclick="switchChartMode('xau')">伦敦金现($)</button>
+                        </div>
+                        <span id="chart-hover-info" style="font-size:10px;color:var(--text-sub);" class="tabular-nums">
+                            已记录 <b id="chart-points-count" class="text-gold">1</b> 笔 · 触控可查点位
+                        </span>
+                    </div>
+                    <div class="chart-wrap">
+                        <canvas id="intraday-canvas"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================= TAB 2: 倒T策略 ================= -->
+            <section id="tab-strategy" class="tab-panel hidden">
+
+                <!-- 1. 今明两晚执行纪律警示卡 -->
+                <div class="discipline-card">
+                    <div class="card-title" style="color:var(--warn);">
+                        <span>⚠️ 今明两晚执行纪律警示 (12/16–12/18)</span>
+                    </div>
+                    <ul class="discipline-list">
+                        <li>
+                            <span class="d-num">1</span>
+                            <div><b>跌破 $3,656（¥790）后严禁未高抛直接接飞刀：</b>800g 底仓已重，破位惯性下杀阶段切勿在 ¥785 盲目主动加仓，下方先看 $3,600（¥778）支撑。</div>
+                        </li>
+                        <li>
+                            <span class="d-num">2</span>
+                            <div><b>守住银行点差底线：</b>银行积存金买卖价差通常在 2–4 元/克，<b>单次做T预设价差不低于 20 元/克</b>，避免无效折腾给银行交手续费。</div>
+                        </li>
+                        <li>
+                            <span class="d-num">3</span>
+                            <div><b>提前挂好限价单避开插针：</b>今晚 <b>22:15 工业产出、22:45 标普 PMI 初值</b>及明后天 <b>欧/英/日央行决议</b>前提前在银行 App 挂好限价单，数据瞬间不追涨杀跌。</div>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- 2. 策略总览头 -->
+                <div class="card gold-border" style="padding:12px 14px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <div>
+                            <div style="font-size:13px;font-weight:800;color:#fff;">800g 倒T策略 · 5档分批方案</div>
+                            <div style="font-size:11px;color:var(--text-sub);margin-top:2px;">实时金价接近目标 ±5元自动高亮 · 点击可微调</div>
+                        </div>
+                        <div style="text-align:right;">
+                            <div style="font-size:10px;color:var(--text-sub);">当前银行买入价</div>
+                            <div id="strategy-cur-cny" style="font-size:16px;font-weight:800;color:var(--gold);" class="tabular-nums">¥784.50</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. 5档倒T策略卡片列表 -->
+                <div id="tiers-container" style="display:flex;flex-direction:column;gap:10px;"></div>
+
+                <!-- 4. 倒T记账与摊薄成本计算器 -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <span class="title-bar"></span>
+                            <span>倒T记账 & 摊薄成本计算器</span>
+                        </div>
+                        <span id="trade-count-badge" class="badge badge-gold">0 笔记录</span>
+                    </div>
+
+                    <div class="form-grid-2" style="margin-bottom:8px;">
+                        <div>
+                            <label class="field-lbl">高抛卖出价 (¥/g)</label>
+                            <input id="t-sell" type="number" step="0.01" placeholder="如 810.00" class="field-input tabular-nums">
+                        </div>
+                        <div>
+                            <label class="field-lbl">低接买回价 (¥/g)</label>
+                            <input id="t-buy" type="number" step="0.01" placeholder="如 785.00" class="field-input tabular-nums">
+                        </div>
+                        <div>
+                            <label class="field-lbl">做T克重 (g)</label>
+                            <input id="t-grams" type="number" step="1" value="100" class="field-input tabular-nums">
+                        </div>
+                        <div>
+                            <label class="field-lbl">点差/手续费 (¥/g)</label>
+                            <input id="t-fee" type="number" step="0.1" value="3.5" class="field-input tabular-nums">
+                        </div>
+                    </div>
+                    <button class="btn-full" onclick="addTTrade()">记一笔倒T收益（自动摊薄均价）</button>
+
+                    <div id="trades-list" style="margin-top:12px;display:flex;flex-direction:column;gap:8px;"></div>
+                </div>
+            </section>
+
+            <!-- ================= TAB 3: 快讯节点 ================= -->
+            <section id="tab-news" class="tab-panel hidden">
+
+                <!-- A. 7×24 实时财经快讯流 -->
+                <div class="card gold-border">
+                    <div class="card-header" style="margin-bottom:8px;">
+                        <div class="card-title">
+                            <span class="title-bar"></span>
+                            <span>7×24 实时财经快讯流</span>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:5px;">
+                            <button id="btn-news-auto" class="btn-chip gold-text" style="min-height:26px;padding:0 7px;" onclick="toggleNewsAutoRefresh()">30s自动</button>
+                            <button class="btn-chip primary" style="min-height:26px;padding:0 8px;" onclick="syncLiveNews(true)">刷新快讯</button>
+                        </div>
+                    </div>
+
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px;flex-wrap:wrap;">
+                        <div class="filter-pills">
+                            <button id="news-filter-gold" class="filter-pill active" onclick="setNewsFilter('gold')">仅看黄金·宏观</button>
+                            <button id="news-filter-all" class="filter-pill" onclick="setNewsFilter('all')">全部电报</button>
+                        </div>
+                        <span id="news-sync-meta" style="font-size:10px;color:var(--text-sub);" class="tabular-nums">加载快讯中...</span>
+                    </div>
+
+                    <div id="news-wire-list" class="wire-list"></div>
+                </div>
+
+                <!-- B. 宏观焦点卡片（支持快速录入与新增） -->
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:0 2px;">
+                    <div class="card-title">
+                        <span class="title-bar"></span>
+                        <span>宏观焦点数据（支持快速录入）</span>
+                    </div>
+                    <div style="display:flex;gap:6px;">
+                        <button class="btn-chip" style="min-height:26px;padding:0 8px;" onclick="resetMacroFocus()">恢复默认</button>
+                        <button class="btn-chip gold-text" style="min-height:26px;padding:0 8px;" onclick="openMacroModal(null)">+ 新增焦点</button>
+                    </div>
+                </div>
+                <div id="macro-focus-container" style="display:flex;flex-direction:column;gap:10px;"></div>
+
+                <!-- C. 未来重要新闻节点财经日历 -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <span class="title-bar"></span>
+                            <span>未来重要新闻节点财经日历</span>
+                        </div>
+                        <span style="font-size:10px;color:var(--text-muted);">北京时间</span>
+                    </div>
+
+                    <div class="timeline">
+                        <div class="tl-item highlight">
+                            <span class="tl-dot"></span>
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">
+                                <span style="font-size:11px;font-weight:800;color:#fca5a5;" class="tabular-nums">12/16 今晚 22:15 & 22:45</span>
+                                <span class="badge badge-up">即将公布 · 高危</span>
+                            </div>
+                            <div style="font-size:13px;font-weight:700;color:#fff;">美国 11 月工业产出 & 12 月标普 PMI 初值</div>
+                            <div style="font-size:11px;color:var(--text-sub);margin-top:2px;">关注美盘二次波动，公布后可在上方焦点卡点击「快速录入」保存。</div>
+                        </div>
+
+                        <div class="tl-item">
+                            <span class="tl-dot"></span>
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">
+                                <span style="font-size:11px;font-weight:700;color:var(--gold);" class="tabular-nums">12/17 明日</span>
+                                <span class="badge badge-up">偏鹰压制·高</span>
+                            </div>
+                            <div style="font-size:13px;font-weight:700;color:#fff;">欧洲央行 & 英国央行利率决议</div>
+                            <div style="font-size:11px;color:var(--text-sub);margin-top:2px;">偏鹰表态对无息黄金形成短期利率压制。</div>
+                        </div>
+
+                        <div class="tl-item">
+                            <span class="tl-dot"></span>
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">
+                                <span style="font-size:11px;font-weight:700;color:var(--gold);" class="tabular-nums">12/18 后天</span>
+                                <span class="badge badge-up">加息/鹰派风险·高</span>
+                            </div>
+                            <div style="font-size:13px;font-weight:700;color:#fff;">日本央行利率决议</div>
+                            <div style="font-size:11px;color:var(--text-sub);margin-top:2px;">关注日元套息交易平仓及全球流动性扰动。</div>
+                        </div>
+
+                        <div class="tl-item">
+                            <span class="tl-dot"></span>
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">
+                                <span style="font-size:11px;font-weight:700;color:var(--text-sub);" class="tabular-nums">12/21 周一</span>
+                                <span class="badge badge-gold">关注汇率·中</span>
+                            </div>
+                            <div style="font-size:13px;font-weight:700;color:#fff;">中国 12 月 LPR 贷款市场报价利率</div>
+                            <div style="font-size:11px;color:var(--text-sub);margin-top:2px;">影响人民币汇率及国内沪金内外溢价波动。</div>
+                        </div>
+
+                        <div class="tl-item">
+                            <span class="tl-dot"></span>
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">
+                                <span style="font-size:11px;font-weight:700;color:var(--gold);" class="tabular-nums">12/23 周三</span>
+                                <span class="badge badge-up">通胀核心·高</span>
+                            </div>
+                            <div style="font-size:13px;font-weight:700;color:#fff;">美国 11 月核心 PCE 物价指数</div>
+                            <div style="font-size:11px;color:var(--text-sub);margin-top:2px;">美联储最看重的通胀指标，决定年底黄金方向。</div>
+                        </div>
+
+                        <div class="tl-item">
+                            <span class="tl-dot"></span>
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">
+                                <span style="font-size:11px;font-weight:700;color:var(--up);" class="tabular-nums">2027/01/27</span>
+                                <span class="badge badge-up">趋势节点·极高</span>
+                            </div>
+                            <div style="font-size:13px;font-weight:700;color:#fff;">美联储 FOMC 议息决议</div>
+                            <div style="font-size:11px;color:var(--text-sub);margin-top:2px;">2027年首次利率决议，决定中线趋势拐点。</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================= TAB 4: 7天推演 ================= -->
+            <section id="tab-forecast" class="tab-panel hidden">
+
+                <!-- 1. 伦敦金现关键点位实时位置标尺 -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <span class="title-bar"></span>
+                            <span>伦敦金现关键点位实时标尺</span>
+                        </div>
+                        <span class="badge badge-gold tabular-nums">现价 $<span id="forecast-cur-xau">3,628.50</span></span>
+                    </div>
+                    <div id="ruler-container" class="ruler-container tabular-nums"></div>
+                </div>
+
+                <!-- 2. 未来 7 天三情景推演 -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <span class="title-bar"></span>
+                            <span>未来 7 天三情景推演与 800g 策略</span>
+                        </div>
+                    </div>
+
+                    <div style="display:flex;flex-direction:column;gap:10px;">
+                        <div style="background:var(--bg-card-alt);border:1px solid rgba(34,197,94,0.4);border-radius:12px;padding:12px;">
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                                <span style="font-size:13px;font-weight:800;color:#fff;">情景一：弱势下探寻底</span>
+                                <span class="badge badge-down">概率 45% · 基准</span>
+                            </div>
+                            <div style="font-size:11px;color:var(--text-sub);margin-bottom:6px;">
+                                <b>推演区间：</b>受零售韧性及欧/英/日央行偏鹰压制，跌破 $3,656 后下探 $3,600（¥778）甚至 $3,558（¥769）。
+                            </div>
+                            <div style="font-size:11px;color:#e2e8f0;background:rgba(34,197,94,0.08);padding:8px;border-radius:8px;">
+                                <b>800g 应对：</b>严守纪律不盲目补仓接飞刀，耐心等待企稳；若此前已卖出前置档，接回价顺势下移至 <b>¥775–¥780</b>。
+                            </div>
+                        </div>
+
+                        <div style="background:var(--bg-card-alt);border:1px solid var(--border-gold);border-radius:12px;padding:12px;">
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                                <span style="font-size:13px;font-weight:800;color:#fff;">情景二：破位震荡修复</span>
+                                <span class="badge badge-gold">概率 35% · 拉锯</span>
+                            </div>
+                            <div style="font-size:11px;color:var(--text-sub);margin-bottom:6px;">
+                                <b>推演区间：</b>在 $3,600 – $3,700（国内约 ¥778 – ¥799）宽幅拉锯，消化央行决议并等待 12/23 核心 PCE。
+                            </div>
+                            <div style="font-size:11px;color:#e2e8f0;background:rgba(245,183,49,0.08);padding:8px;border-radius:8px;">
+                                <b>800g 应对：</b>观望为主，仅在脉冲反抽至 <b>¥808–¥812</b> 时轻仓执行前置档（50–100g）高抛降本。
+                            </div>
+                        </div>
+
+                        <div style="background:var(--bg-card-alt);border:1px solid rgba(239,68,68,0.35);border-radius:12px;padding:12px;">
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                                <span style="font-size:13px;font-weight:800;color:#fff;">情景三：数据爆冷强势反抽</span>
+                                <span class="badge badge-up">概率 20% · 偏多</span>
+                            </div>
+                            <div style="font-size:11px;color:var(--text-sub);margin-bottom:6px;">
+                                <b>推演区间：</b>若今晚 PMI 或下周 PCE 明显走弱，重返 $3,706 上方冲击 $3,735 – $3,797（¥807 – ¥821）。
+                            </div>
+                            <div style="font-size:11px;color:#e2e8f0;background:rgba(239,68,68,0.08);padding:8px;border-radius:8px;">
+                                <b>800g 应对：</b>依次触发前置档（<b>¥810</b>）与第 1 主力档（<b>¥820</b>）分批高抛，防卖飞趋势行情。
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- ================= 底部 4-Tab 导航栏 ================= -->
+        <nav class="bottom-nav">
+            <button id="nav-overview" class="nav-btn active" onclick="switchTab('overview')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+                <span>盯盘</span>
+            </button>
+            <button id="nav-strategy" class="nav-btn" onclick="switchTab('strategy')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg>
+                <span>倒T策略</span>
+            </button>
+            <button id="nav-news" class="nav-btn" onclick="switchTab('news')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                <span>快讯节点</span>
+            </button>
+            <button id="nav-forecast" class="nav-btn" onclick="switchTab('forecast')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+                <span>7天推演</span>
+            </button>
+        </nav>
+
+        <!-- ================= 弹窗 1: 数据源选择 ================= -->
+        <div id="modal-source" class="modal-backdrop hidden" onclick="if(event.target===this)closeModal('modal-source')">
+            <div class="modal-sheet">
+                <div class="card-header" style="margin-bottom:0;">
+                    <span style="font-size:15px;font-weight:800;color:#fff;">选择伦敦金现数据源</span>
+                    <button class="btn-chip" onclick="closeModal('modal-source')">✕</button>
+                </div>
+                <p style="font-size:11px;color:var(--text-sub);">国内网络推荐「自动优选」或「东方财富」，支持 JSONP 无跨域直连并同步沪金 Au99.99。</p>
+                <div id="source-options-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+            </div>
+        </div>
+
+        <!-- ================= 弹窗 2: 同步诊断面板 ================= -->
+        <div id="modal-diag" class="modal-backdrop hidden" onclick="if(event.target===this)closeModal('modal-diag')">
+            <div class="modal-sheet">
+                <div class="card-header" style="margin-bottom:0;">
+                    <span style="font-size:15px;font-weight:800;color:#fff;">实时通道同步诊断</span>
+                    <button class="btn-chip" onclick="closeModal('modal-diag')">✕</button>
+                </div>
+                <p style="font-size:11px;color:var(--text-sub);">展示最近一次轮询中各行情接口的连通状态、延迟(ms)与原始返回报文。</p>
+                <div id="diag-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+                <div class="form-grid-2">
+                    <button class="btn-outline" onclick="closeModal('modal-diag')">关闭</button>
+                    <button class="btn-full" onclick="syncLivePrices(true).then(renderDiagModal)">重新检测</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= 弹窗 3: 跨设备数据备份 / 迁移 ================= -->
+        <div id="modal-backup" class="modal-backdrop hidden" onclick="if(event.target===this)closeModal('modal-backup')">
+            <div class="modal-sheet">
+                <div class="card-header" style="margin-bottom:0;">
+                    <span style="font-size:15px;font-weight:800;color:#fff;">电脑 ↔ Vivo 手机数据备份与迁移</span>
+                    <button class="btn-chip" onclick="closeModal('modal-backup')">✕</button>
+                </div>
+                <p style="font-size:11px;color:var(--text-sub);">
+                    一键导出或复制你的 <b>800g 持仓、银行点差校准、倒T记账与自定义焦点</b>，在另一台设备粘贴或导入即可完全同步。
+                </p>
+
+                <div class="form-grid-2">
+                    <button class="btn-full" onclick="copyBackupCode()">📋 一键复制备份码</button>
+                    <button class="btn-outline" onclick="exportBackupJson()">⬇ 导出 JSON 文件</button>
+                </div>
+
+                <div>
+                    <label class="field-lbl">粘贴备份码 / JSON 恢复数据（或选择文件导入）</label>
+                    <textarea id="backup-textarea" rows="4" class="field-input" style="padding:8px 10px;min-height:84px;font-size:11px;font-weight:500;line-height:1.4;" placeholder="在此粘贴从电脑或手机复制的备份文本，然后点击下方「恢复数据」..."></textarea>
+                </div>
+
+                <div class="form-grid-2">
+                    <label class="btn-outline" style="display:flex;align-items:center;justify-content:center;">
+                        <span>📂 选择 JSON 导入</span>
+                        <input type="file" accept=".json,application/json" style="display:none;" onchange="importBackupFile(event)">
+                    </label>
+                    <button class="btn-full" onclick="restoreFromTextarea()">✅ 立即恢复数据</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= 弹窗 4: 校准银行金价 ================= -->
+        <div id="modal-calibrate" class="modal-backdrop hidden" onclick="if(event.target===this)closeModal('modal-calibrate')">
+            <div class="modal-sheet">
+                <div class="card-header" style="margin-bottom:0;">
+                    <span style="font-size:15px;font-weight:800;color:#fff;">校准银行金价 & 24H联动</span>
+                    <button class="btn-chip" onclick="closeModal('modal-calibrate')">✕</button>
+                </div>
+
+                <div>
+                    <label class="field-lbl">国内金价驱动模式</label>
+                    <div class="form-grid-2">
+                        <button id="mode-btn-bank" class="btn-outline" onclick="setDomesticMode('bank_live')">24H银行联动(推荐)</button>
+                        <button id="mode-btn-sge" class="btn-outline" onclick="setDomesticMode('sge_direct')">上金所Au99.99直连</button>
+                    </div>
+                </div>
+
+                <div style="background:var(--bg-input);border:1px solid var(--border-gold);border-radius:12px;padding:10px;">
+                    <label class="field-lbl" style="color:var(--gold);font-weight:700;">输入手机银行 App 实时买入价 (¥/g)</label>
+                    <input id="input-cal-cny" type="number" step="0.01" class="field-input tabular-nums" style="color:var(--gold);font-size:16px;">
+                    <p style="font-size:10px;color:var(--text-sub);margin-top:6px;">保存后将自动反推并锁定「银行溢价/点差」，后续实时同步紧跟国际金价与汇率跳动。</p>
+                </div>
+
+                <div class="form-grid-2">
+                    <div>
+                        <label class="field-lbl">银行买卖点差 (¥/g)</label>
+                        <input id="input-bank-bidask" type="number" step="0.05" class="field-input tabular-nums">
+                    </div>
+                    <div>
+                        <label class="field-lbl">当前内外溢价 (¥/g)</label>
+                        <input id="input-domestic-premium" type="number" step="0.01" class="field-input tabular-nums">
+                    </div>
+                </div>
+
+                <div class="form-grid-2">
+                    <button class="btn-outline" onclick="closeModal('modal-calibrate')">取消</button>
+                    <button class="btn-full" onclick="saveCalibration()">确认对齐</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= 弹窗 5: 编辑持仓 ================= -->
+        <div id="modal-pos" class="modal-backdrop hidden" onclick="if(event.target===this)closeModal('modal-pos')">
+            <div class="modal-sheet">
+                <div class="card-header" style="margin-bottom:0;">
+                    <span style="font-size:15px;font-weight:800;color:#fff;">编辑积存金持仓</span>
+                    <button class="btn-chip" onclick="closeModal('modal-pos')">✕</button>
+                </div>
+                <div class="form-grid-2">
+                    <div>
+                        <label class="field-lbl">持仓克重 (g)</label>
+                        <input id="input-pos-grams" type="number" step="1" class="field-input tabular-nums">
+                    </div>
+                    <div>
+                        <label class="field-lbl">初始总成本 (¥)</label>
+                        <input id="input-pos-cost" type="number" step="100" class="field-input tabular-nums">
+                    </div>
+                </div>
+                <div class="form-grid-2">
+                    <button class="btn-outline" onclick="closeModal('modal-pos')">取消</button>
+                    <button class="btn-full" onclick="savePosition()">保存持仓</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= 弹窗 6: 微调倒T档位 ================= -->
+        <div id="modal-tier" class="modal-backdrop hidden" onclick="if(event.target===this)closeModal('modal-tier')">
+            <div class="modal-sheet">
+                <div class="card-header" style="margin-bottom:0;">
+                    <span id="modal-tier-title" style="font-size:15px;font-weight:800;color:#fff;">微调策略档位</span>
+                    <button class="btn-chip" onclick="closeModal('modal-tier')">✕</button>
+                </div>
+                <input id="input-tier-id" type="hidden">
+                <div class="form-grid-2">
+                    <div>
+                        <label class="field-lbl">高抛目标价 (¥/g)</label>
+                        <input id="input-tier-sell" type="number" step="0.5" class="field-input tabular-nums">
+                    </div>
+                    <div>
+                        <label class="field-lbl">低接目标价 (¥/g)</label>
+                        <input id="input-tier-buy" type="number" step="0.5" class="field-input tabular-nums">
+                    </div>
+                </div>
+                <div>
+                    <label class="field-lbl">建议克重说明</label>
+                    <input id="input-tier-grams" type="text" class="field-input">
+                </div>
+                <div class="form-grid-2">
+                    <button class="btn-outline" onclick="closeModal('modal-tier')">取消</button>
+                    <button class="btn-full" onclick="saveTierEdit()">保存档位</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= 弹窗 7: 宏观焦点快速录入 ================= -->
+        <div id="modal-macro" class="modal-backdrop hidden" onclick="if(event.target===this)closeModal('modal-macro')">
+            <div class="modal-sheet">
+                <div class="card-header" style="margin-bottom:0;">
+                    <span id="modal-macro-title" style="font-size:15px;font-weight:800;color:#fff;">宏观焦点快速录入</span>
+                    <button class="btn-chip" onclick="closeModal('modal-macro')">✕</button>
+                </div>
+                <input id="input-macro-id" type="hidden">
+                <div>
+                    <label class="field-lbl">事件标题</label>
+                    <input id="input-macro-title" type="text" placeholder="如：美国 12 月标普全球 PMI 初值" class="field-input">
+                </div>
+                <div class="form-grid-2">
+                    <div>
+                        <label class="field-lbl">公布时间</label>
+                        <input id="input-macro-time" type="text" placeholder="如：12-16 22:45" class="field-input">
+                    </div>
+                    <div>
+                        <label class="field-lbl">当前状态</label>
+                        <select id="input-macro-status" class="field-input">
+                            <option value="已公布">已公布</option>
+                            <option value="待公布">待公布</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="field-lbl">对黄金影响定性</label>
+                    <select id="input-macro-impact" class="field-input">
+                        <option value="利空黄金">利空黄金（偏空）</option>
+                        <option value="利多黄金">利多黄金（偏多）</option>
+                        <option value="中性震荡">中性震荡</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="field-lbl">核心指标（支持多行）</label>
+                    <textarea id="input-macro-metrics" rows="3" class="field-input" style="padding:8px 10px;min-height:70px;font-weight:600;line-height:1.45;"></textarea>
+                </div>
+                <div>
+                    <label class="field-lbl">盘面反应与策略解读</label>
+                    <textarea id="input-macro-note" rows="3" class="field-input" style="padding:8px 10px;min-height:66px;font-weight:500;line-height:1.45;"></textarea>
+                </div>
+                <div class="form-grid-2">
+                    <button class="btn-outline" onclick="closeModal('modal-macro')">取消</button>
+                    <button class="btn-full" onclick="saveMacroFocus()">保存到本地</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Toast 提示 -->
+        <div id="toast" class="toast"></div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 0. PWA 动态金条图标 (192x192 & 512x512) 与 Manifest 注入
+        // ==========================================
+        function initPwaAssets() {
+            try {
+                function drawGoldBarIcon(size) {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = size;
+                    canvas.height = size;
+                    const ctx = canvas.getContext('2d');
+
+                    // 深黑圆角背景
+                    const r = size * 0.22;
+                    ctx.fillStyle = '#0b0f17';
+                    ctx.beginPath();
+                    ctx.moveTo(r, 0);
+                    ctx.arcTo(size, 0, size, size, r);
+                    ctx.arcTo(size, size, 0, size, r);
+                    ctx.arcTo(0, size, 0, 0, r);
+                    ctx.arcTo(0, 0, size, 0, r);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    // 金色外框光晕
+                    ctx.strokeStyle = 'rgba(245, 183, 49, 0.45)';
+                    ctx.lineWidth = size * 0.025;
+                    ctx.stroke();
+
+                    // 立体金条梯形主体
+                    const grad = ctx.createLinearGradient(size * 0.2, size * 0.25, size * 0.8, size * 0.72);
+                    grad.addColorStop(0, '#fde68a');
+                    grad.addColorStop(0.45, '#f5b731');
+                    grad.addColorStop(1, '#b45309');
+
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.moveTo(size * 0.28, size * 0.30);
+                    ctx.lineTo(size * 0.72, size * 0.30);
+                    ctx.lineTo(size * 0.82, size * 0.62);
+                    ctx.lineTo(size * 0.18, size * 0.62);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    // 金条顶面高光切面
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+                    ctx.beginPath();
+                    ctx.moveTo(size * 0.31, size * 0.33);
+                    ctx.lineTo(size * 0.69, size * 0.33);
+                    ctx.lineTo(size * 0.74, size * 0.46);
+                    ctx.lineTo(size * 0.26, size * 0.46);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    // “黄金”徽标文字
+                    ctx.fillStyle = '#0b0f17';
+                    ctx.font = `900 ${Math.round(size * 0.16)}px "PingFang SC", "Microsoft YaHei", sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('黄金', size * 0.50, size * 0.50);
+
+                    // 底部 AU9999 标识
+                    ctx.fillStyle = '#f5b731';
+                    ctx.font = `800 ${Math.round(size * 0.11)}px Inter, sans-serif`;
+                    ctx.fillText('AU99.99', size * 0.50, size * 0.78);
+
+                    return canvas.toDataURL('image/png');
+                }
+
+                const icon192 = drawGoldBarIcon(192);
+                const icon512 = drawGoldBarIcon(512);
+
+                const favEl = document.getElementById('pwa-favicon');
+                const appleEl = document.getElementById('pwa-apple-icon');
+                if (favEl) favEl.href = icon192;
+                if (appleEl) appleEl.href = icon512;
+
+                const manifestObj = {
+                    name: '黄金移动盯盘助手',
+                    short_name: '黄金盯盘',
+                    description: '24H实时银行金价、伦敦金现、800g积存金倒T策略与7×24财经快讯',
+                    start_url: window.location.href.split('?')[0],
+                    display: 'standalone',
+                    orientation: 'portrait',
+                    background_color: '#0b0f17',
+                    theme_color: '#0b0f17',
+                    icons: [
+                        { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+                        { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+                    ]
+                };
+                const blob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+                const manifestUrl = URL.createObjectURL(blob);
+                const manEl = document.getElementById('pwa-manifest');
+                if (manEl) manEl.href = manifestUrl;
+            } catch (e) {}
+        }
+
+        // ==========================================
+        // 1. 核心常量、12/16 21:30 零售数据后基准快照与持久化状态
+        // ==========================================
+        const STORAGE_KEY = 'gold_mobile_pwa_v1_dec16';
+        const OZ_TO_GRAM = 31.1034768;
+        const NEWS_GOLD_REGEX = /黄金|金价|现货金|伦敦金|沪金|美联储|美元|零售|PPI|CPI|PCE|PMI|央行|利率|非农|通胀|黄金ETF|避险|鲍威尔|美债/;
+
+        const BANK_PRESETS = {
+            icbc: { name: '工商银行 · 积存金', bidAsk: 3.50 },
+            ccb:  { name: '建设银行 · 易存金', bidAsk: 3.50 },
+            abc:  { name: '农业银行 · 存金通', bidAsk: 3.40 },
+            boc:  { name: '中国银行 · 积存金', bidAsk: 3.20 },
+            cmb:  { name: '招商银行 · 黄金账户', bidAsk: 2.00 }
+        };
+
+        const SOURCE_OPTIONS = [
+            { id: 'auto', name: '自动优选 (推荐)', desc: '优先东方财富国内直连，超时自动切换国际源' },
+            { id: 'eastmoney', name: '东方财富 (国内直连)', desc: 'JSONP无跨域，同步伦敦金现 + 沪金 + 汇率' },
+            { id: 'swissquote', name: 'Swissquote (国际直连)', desc: '瑞讯银行公开 BBO 实时买/卖中间价' },
+            { id: 'goldapi', name: 'Gold-API (国际备用)', desc: '全球现货金公开接口' },
+            { id: 'goldprice', name: 'Goldprice.org (国际备用2)', desc: '含涨跌额与人民币直算快照' }
+        ];
+
+        const INTERVAL_OPTIONS = [
+            { sec: 5,  label: '5秒' },
+            { sec: 10, label: '10秒' },
+            { sec: 15, label: '15秒' },
+            { sec: 30, label: '30秒' },
+            { sec: 0,  label: '暂停' }
+        ];
+
+        const TECH_LEVELS = [
+            { xau: 3825, cny: 827, label: '强阻力 4 · 波段顶部压制', type: 'res' },
+            { xau: 3797, cny: 821, label: '强阻力 3 · 第1主力档突破位', type: 'res' },
+            { xau: 3735, cny: 807, label: '强阻力 2 · 前置小T抛压区', type: 'res' },
+            { xau: 3706, cny: 799, label: '强阻力 1 · 心理关口', type: 'res' },
+            { xau: 3656, cny: 790, label: '短期多空分水岭 · 已跌破', type: 'pivot' },
+            { xau: 3600, cny: 778, label: '强支撑 2 · 核心防守 / 接回区', type: 'sup' },
+            { xau: 3558, cny: 769, label: '强支撑 3 · 极端深度支撑位', type: 'sup' }
+        ];
+
+        const DEFAULT_MACRO_FOCUS = [
+            {
+                id: 'retail_nov',
+                title: '美国 11 月零售销售数据',
+                time: '12-16 21:30',
+                status: '已公布',
+                impact: '利空黄金',
+                metrics: '名义月率：0.0%（预期 0.0%，前值 0.2%）\n核心零售月率：0.0%（预期 -0.1%，前值 0.6%）',
+                note: '核心零售高于预期（未现预期中的负增长），叠加高利率预期强化，致伦敦金现急跌破位失守 $3,656 分水岭。'
+            },
+            {
+                id: 'pmi_dec',
+                title: '美国 11 月工业产出 & 12 月标普 PMI 初值',
+                time: '12-16 22:15 & 22:45',
+                status: '待公布',
+                impact: '中性震荡',
+                metrics: '工业产出月率：待公布（点击右上角快速录入）\n标普制造业/服务业PMI初值：待公布',
+                note: '美盘二次波动高危窗口，若 PMI 走强将继续考验 $3,600（¥778）支撑；若爆冷走弱有望触发超跌反抽。'
+            },
+            {
+                id: 'ppi_nov',
+                title: '美国 11 月 PPI 深度数据',
+                time: '12-15 21:30',
+                status: '已复盘',
+                impact: '利空黄金',
+                metrics: '名义同比：5.7% | 核心同比：4.9% | 核心环比：+0.4%',
+                note: '通胀粘性仍在，支撑美元稳守 106 上方，限制黄金反弹空间。'
+            }
+        ];
+
+        const OFFLINE_NEWS_FALLBACK = [
+            { time: '21:35:12', text: '【金价速报】美国11月核心零售销售月率录得0.0%高于预期，伦敦金现短线跳水失守3630美元/盎司，跌破3656美元分水岭。', isGold: true },
+            { time: '21:30:05', text: '美国11月零售销售月率录得0.0%，预期0.0%，前值0.2%；核心零售销售月率0.0%，预期-0.1%，前值0.6%。', isGold: true },
+            { time: '21:18:40', text: '美元指数在零售数据公布后短线拉升，站稳106关口上方，美债收益率走高对无息黄金形成压制。', isGold: true },
+            { time: '20:45:00', text: '市场焦点转向今晚22:15美国11月工业产出及22:45美国12月标普全球PMI初值，明后两日欧、英、日央行将接连公布利率决议。', isGold: true }
+        ];
+
+        const DEFAULT_STATE = {
+            sourcePref: 'auto',
+            refreshSec: 10,
+            selectedBank: 'icbc',
+            bankBidAsk: 3.50,
+            domesticMode: 'bank_live',
+            isUserCalibrated: false,
+            domesticPremium: 2.84,
+            bankSpreadSge: 0.00,
+            xauPrice: 3628.50,
+            xauPrevClose: 3703.00,
+            xauHigh: 3708.50,
+            xauLow: 3625.00,
+            xauChange: -74.50,
+            xauChangePct: -2.01,
+            sgePrice: 795.00,
+            sgeAvailable: false,
+            usdCny: 6.7010,
+            usdCnySource: '基准',
+            lastSyncTime: '21:30:00',
+            activeSourceLabel: '初始化中...',
+            syncStatus: 'syncing',
+            position: {
+                grams: 800,
+                totalCost: 748000
+            },
+            tiers: [
+                {
+                    id: 0,
+                    name: '前置档 · 轻仓快T（新）',
+                    badge: '抓脉冲反抽',
+                    featured: true,
+                    sell: 810,
+                    buy: 785,
+                    gramsText: '50–100g',
+                    note: '抛 ¥810（区间 ¥808–¥812，对应外盘 $3,735–$3,755 第一强阻脉冲）/ 接 ¥785'
+                },
+                {
+                    id: 1,
+                    name: '第 1 档 · 主力防守',
+                    badge: '主力防守',
+                    featured: false,
+                    sell: 820,
+                    buy: 785,
+                    gramsText: '100–150g',
+                    note: '对应外盘 $3,797 关键突破位，防卖飞趋势行情'
+                },
+                {
+                    id: 2,
+                    name: '第 2 档 · 波段减仓',
+                    badge: '波段减仓',
+                    featured: false,
+                    sell: 840,
+                    buy: 805,
+                    gramsText: '150g',
+                    note: '趋势性反弹确立后分批触发'
+                },
+                {
+                    id: 3,
+                    name: '第 3 档 · 中继止盈',
+                    badge: '中继止盈',
+                    featured: false,
+                    sell: 855,
+                    buy: 820,
+                    gramsText: '200g',
+                    note: '中继拉升阶段大仓位降本减压'
+                },
+                {
+                    id: 4,
+                    name: '第 4 档 · 高位重仓',
+                    badge: '高位重仓',
+                    featured: false,
+                    sell: 875,
+                    buy: 840,
+                    gramsText: '200g',
+                    note: '强趋势突破后锁定波段利润'
+                }
+            ],
+            trades: [],
+            macroFocus: JSON.parse(JSON.stringify(DEFAULT_MACRO_FOCUS)),
+            intradayHistory: [{ ts: '21:30', xau: 3628.50, cny: 784.50 }]
+        };
+
+        let state = loadState();
+        let currentTab = 'overview';
+        let chartMode = 'cny';
+        let pollTimer = null;
+        let newsTimer = null;
+        let newsAutoEnabled = true;
+        let newsFilter = 'gold';
+        let newsItems = OFFLINE_NEWS_FALLBACK;
+        let newsSourceLabel = '离线演示快讯';
+        let newsLastTime = '--:--:--';
+        let isSyncing = false;
+        let tempDomesticMode = state.domesticMode;
+        let diagLogs = {};
+        let chartTouchIdx = null;
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+                const parsed = JSON.parse(raw);
+                return {
+                    ...JSON.parse(JSON.stringify(DEFAULT_STATE)),
+                    ...parsed,
+                    position: { ...DEFAULT_STATE.position, ...(parsed.position || {}) },
+                    tiers: Array.isArray(parsed.tiers) && parsed.tiers.length === 5 ? parsed.tiers : JSON.parse(JSON.stringify(DEFAULT_STATE.tiers)),
+                    trades: Array.isArray(parsed.trades) ? parsed.trades : [],
+                    macroFocus: Array.isArray(parsed.macroFocus) && parsed.macroFocus.length ? parsed.macroFocus : JSON.parse(JSON.stringify(DEFAULT_MACRO_FOCUS)),
+                    intradayHistory: Array.isArray(parsed.intradayHistory) && parsed.intradayHistory.length ? parsed.intradayHistory : [{ ts: '21:30', xau: 3628.50, cny: 784.50 }]
+                };
+            } catch (e) {
+                return JSON.parse(JSON.stringify(DEFAULT_STATE));
+            }
+        }
+
+        function saveState() {
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+        }
+
+        // ==========================================
+        // 2. 多源 24H 实时行情同步引擎 (无随机模拟)
+        // ==========================================
+        function isSgeTradingHours() {
+            const now = new Date();
+            const utc = now.getTime() + now.getTimezoneOffset() * 60000;
+            const bj = new Date(utc + 8 * 3600000);
+            const day = bj.getDay();
+            const mins = bj.getHours() * 60 + bj.getMinutes();
+            if (day === 0) return false;
+            if (day === 6) return mins <= 150;
+            if (day === 1 && mins < 540) return false;
+            return (mins >= 540 && mins <= 690) || (mins >= 810 && mins <= 930) || mins >= 1200 || mins <= 150;
+        }
+
+        function fetchJsonp(url, timeoutMs = 4500) {
+            return new Promise((resolve, reject) => {
+                const cbName = '_goldCb_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
+                const script = document.createElement('script');
+                let done = false;
+                const cleanup = () => {
+                    if (script.parentNode) script.parentNode.removeChild(script);
+                    try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+                };
+                const timer = setTimeout(() => {
+                    if (done) return;
+                    done = true;
+                    cleanup();
+                    reject(new Error('JSONP 超时'));
+                }, timeoutMs);
+
+                window[cbName] = (data) => {
+                    if (done) return;
+                    done = true;
+                    clearTimeout(timer);
+                    cleanup();
+                    resolve(data);
+                };
+                script.onerror = () => {
+                    if (done) return;
+                    done = true;
+                    clearTimeout(timer);
+                    cleanup();
+                    reject(new Error('JSONP 加载失败'));
+                };
+                script.src = url.replace('CALLBACK', cbName);
+                document.head.appendChild(script);
+            });
+        }
+
+        async function fetchJsonWithTimeout(url, timeoutMs = 4500) {
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+            try {
+                const res = await fetch(url, { signal: ctrl.signal, cache: 'no-store' });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                return await res.json();
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
+        async function fetchEastmoneyXAU() {
+            const t0 = performance.now();
+            for (const secid of ['122.XAU', '101.XAU']) {
+                try {
+                    const res = await fetchJsonp(`https://push2.eastmoney.com/api/qt/stock/get?secid=${secid}&fields=f43,f44,f45,f59,f60,f169,f170&cb=CALLBACK`, 4500);
+                    const d = res && res.data;
+                    if (!d || typeof d.f43 !== 'number' || d.f43 <= 0) continue;
+                    const scale = typeof d.f59 === 'number' ? Math.pow(10, d.f59) : (d.f43 > 50000 ? 100 : 1);
+                    const price = d.f43 / scale;
+                    if (!(price > 1000 && price < 10000)) continue;
+                    const prevClose = (typeof d.f60 === 'number' && d.f60 > 0) ? d.f60 / scale : state.xauPrevClose;
+                    const high = (typeof d.f44 === 'number' && d.f44 > 0) ? d.f44 / scale : price;
+                    const low = (typeof d.f45 === 'number' && d.f45 > 0) ? d.f45 / scale : price;
+                    const change = (typeof d.f169 === 'number') ? d.f169 / scale : (price - prevClose);
+                    const changePct = (typeof d.f170 === 'number') ? d.f170 / 100 : (prevClose > 0 ? (change / prevClose) * 100 : 0);
+                    return { price, prevClose, high, low, change, changePct, sourceLabel: '东方财富', ms: Math.round(performance.now() - t0), raw: `secid=${secid}, f43=${d.f43}` };
+                } catch (e) {}
+            }
+            throw new Error('东方财富 XAU 不可达');
+        }
+
+        async function fetchSwissquoteXAU() {
+            const t0 = performance.now();
+            const data = await fetchJsonWithTimeout('https://forex-data-feed.swissquote.com/public-quotes/bboquotes/instrument/XAU/USD', 4500);
+            if (!Array.isArray(data)) throw new Error('格式异常');
+            for (const item of data) {
+                if (Array.isArray(item.spreadProfilePrices) && item.spreadProfilePrices.length) {
+                    const p = item.spreadProfilePrices.find(x => String(x.spreadProfile).toLowerCase() === 'standard') || item.spreadProfilePrices[0];
+                    if (p && typeof p.bid === 'number' && typeof p.ask === 'number') {
+                        const price = (p.bid + p.ask) / 2;
+                        if (price > 1000 && price < 10000) {
+                            const prevClose = state.xauPrevClose || price;
+                            const change = price - prevClose;
+                            return {
+                                price, prevClose,
+                                high: Math.max(state.xauHigh || price, price),
+                                low: Math.min(state.xauLow || price, price),
+                                change, changePct: prevClose > 0 ? (change / prevClose) * 100 : 0,
+                                sourceLabel: 'Swissquote',
+                                ms: Math.round(performance.now() - t0),
+                                raw: `bid=${p.bid}, ask=${p.ask}`
+                            };
+                        }
+                    }
+                }
+            }
+            throw new Error('无有效报价');
+        }
+
+        async function fetchGoldApiXAU() {
+            const t0 = performance.now();
+            const data = await fetchJsonWithTimeout('https://api.gold-api.com/price/XAU', 4500);
+            const price = data && Number(data.price);
+            if (!(price > 1000 && price < 10000)) throw new Error('无效报价');
+            const prevClose = state.xauPrevClose || price;
+            const change = price - prevClose;
+            return {
+                price, prevClose,
+                high: Math.max(state.xauHigh || price, price),
+                low: Math.min(state.xauLow || price, price),
+                change, changePct: prevClose > 0 ? (change / prevClose) * 100 : 0,
+                sourceLabel: 'Gold-API',
+                ms: Math.round(performance.now() - t0),
+                raw: `price=${price}`
+            };
+        }
+
+        async function fetchGoldpriceOrgXAU() {
+            const t0 = performance.now();
+            const data = await fetchJsonWithTimeout('https://data-asg.goldprice.org/dbXRates/USD', 4500);
+            const item = data && Array.isArray(data.items) && data.items[0];
+            const price = item && Number(item.xauPrice);
+            if (!(price > 1000 && price < 10000)) throw new Error('无效报价');
+            const change = typeof item.chgXau === 'number' ? item.chgXau : (price - state.xauPrevClose);
+            const changePct = typeof item.pcXau === 'number' ? item.pcXau : 0;
+            return {
+                price, prevClose: price - change,
+                high: Math.max(state.xauHigh || price, price),
+                low: Math.min(state.xauLow || price, price),
+                change, changePct,
+                sourceLabel: 'Goldprice.org',
+                ms: Math.round(performance.now() - t0),
+                raw: `xauPrice=${price}, chg=${change}`
+            };
+        }
+
+        async function fetchEastmoneySGE(secid) {
+            const t0 = performance.now();
+            const res = await fetchJsonp(`https://push2.eastmoney.com/api/qt/stock/get?secid=${secid}&fields=f43,f59&cb=CALLBACK`, 4500);
+            const d = res && res.data;
+            if (!d || typeof d.f43 !== 'number' || d.f43 <= 0) throw new Error('无效沪金');
+            const scale = Math.pow(10, typeof d.f59 === 'number' ? d.f59 : 2);
+            const price = d.f43 / scale;
+            if (!(price > 200 && price < 3000)) throw new Error('沪金越界');
+            return { price, ms: Math.round(performance.now() - t0), raw: `secid=${secid}, f43=${d.f43}` };
+        }
+
+        async function fetchUsdCnyRate() {
+            const t0 = performance.now();
+            for (const item of [{ secid: '133.USDCNH', name: '东方财富USDCNH' }, { secid: '120.USDCNYC', name: '东方财富USDCNY' }]) {
+                try {
+                    const res = await fetchJsonp(`https://push2.eastmoney.com/api/qt/stock/get?secid=${item.secid}&fields=f43,f59&cb=CALLBACK`, 4000);
+                    const d = res && res.data;
+                    if (d && typeof d.f43 === 'number' && d.f43 > 0) {
+                        const rate = d.f43 / Math.pow(10, typeof d.f59 === 'number' ? d.f59 : 4);
+                        if (rate > 5 && rate < 10) return { rate, source: item.name, ms: Math.round(performance.now() - t0), raw: `${item.secid}=${rate}` };
+                    }
+                } catch (e) {}
+            }
+            const er = await fetchJsonWithTimeout('https://open.er-api.com/v6/latest/USD', 4500);
+            if (er && er.rates && er.rates.CNY > 5 && er.rates.CNY < 10) {
+                return { rate: er.rates.CNY, source: 'open.er-api', ms: Math.round(performance.now() - t0), raw: `rates.CNY=${er.rates.CNY}` };
+            }
+            throw new Error('汇率接口不可达');
+        }
+
+        async function fetchGoldpriceCny() {
+            const t0 = performance.now();
+            const data = await fetchJsonWithTimeout('https://data-asg.goldprice.org/dbXRates/CNY', 4500);
+            const item = data && Array.isArray(data.items) && data.items[0];
+            const oz = item && Number(item.xauPrice);
+            if (!(oz > 5000 && oz < 100000)) throw new Error('无效CNY');
+            return { oz, perGram: oz / OZ_TO_GRAM, ms: Math.round(performance.now() - t0), raw: `xauCNY=${oz}` };
+        }
+
+        async function syncLivePrices(isManual = false) {
+            if (isSyncing) return;
+            isSyncing = true;
+            const icon = document.getElementById('sync-icon');
+            if (icon) icon.classList.add('spin');
+            state.syncStatus = 'syncing';
+            renderSyncHeader();
+
+            const prevXau = state.xauPrice;
+            const prevCny = getDomesticPrice();
+
+            const fetchers = {
+                eastmoney: fetchEastmoneyXAU,
+                swissquote: fetchSwissquoteXAU,
+                goldapi: fetchGoldApiXAU,
+                goldprice: fetchGoldpriceOrgXAU
+            };
+            const order = state.sourcePref === 'auto'
+                ? ['eastmoney', 'swissquote', 'goldapi', 'goldprice']
+                : [state.sourcePref, ...['eastmoney', 'swissquote', 'goldapi', 'goldprice'].filter(k => k !== state.sourcePref)];
+
+            const xauPromise = (async () => {
+                for (const key of order) {
+                    try {
+                        const r = await fetchers[key]();
+                        if (r) {
+                            diagLogs.xau = { ok: true, source: r.sourceLabel, ms: r.ms, val: `$${r.price.toFixed(2)}`, raw: r.raw };
+                            return r;
+                        }
+                    } catch (err) {
+                        diagLogs.xau = { ok: false, source: key, ms: '-', val: err.message, raw: err.message };
+                    }
+                }
+                return null;
+            })();
+
+            const [xauRes, fxRes, sgeRes, gpCnyRes] = await Promise.allSettled([
+                xauPromise,
+                fetchUsdCnyRate(),
+                fetchEastmoneySGE('118.AU9999'),
+                fetchGoldpriceCny()
+            ]);
+
+            const xauData = xauRes.status === 'fulfilled' ? xauRes.value : null;
+
+            if (fxRes.status === 'fulfilled' && fxRes.value) {
+                state.usdCny = +fxRes.value.rate.toFixed(4);
+                state.usdCnySource = fxRes.value.source;
+                diagLogs.fx = { ok: true, source: fxRes.value.source, ms: fxRes.value.ms, val: state.usdCny.toFixed(4), raw: fxRes.value.raw };
+            } else {
+                diagLogs.fx = { ok: false, source: '汇率通道', ms: '-', val: `基准 ${state.usdCny.toFixed(4)}`, raw: '备用基准汇率' };
+            }
+
+            if (gpCnyRes.status === 'fulfilled' && gpCnyRes.value) {
+                diagLogs.gpCny = { ok: true, source: 'Goldprice CNY', ms: gpCnyRes.value.ms, val: `¥${gpCnyRes.value.perGram.toFixed(2)}/g`, raw: gpCnyRes.value.raw };
+                if (fxRes.status !== 'fulfilled' && xauData && xauData.price > 0) {
+                    state.usdCny = +(gpCnyRes.value.oz / xauData.price).toFixed(4);
+                    state.usdCnySource = 'Goldprice隐含';
+                }
+            } else {
+                diagLogs.gpCny = { ok: false, source: 'Goldprice CNY', ms: '-', val: '未连通(可选)', raw: 'fallback' };
+            }
+
+            if (sgeRes.status === 'fulfilled' && sgeRes.value) {
+                state.sgePrice = +sgeRes.value.price.toFixed(2);
+                state.sgeAvailable = true;
+                diagLogs.sge = { ok: true, source: '东方财富 Au99.99', ms: sgeRes.value.ms, val: `¥${state.sgePrice.toFixed(2)}/g`, raw: sgeRes.value.raw };
+            } else {
+                state.sgeAvailable = false;
+                diagLogs.sge = { ok: false, source: '东方财富 Au99.99', ms: '-', val: `参考 ¥${state.sgePrice.toFixed(2)}`, raw: '休市/国际驱动' };
+            }
+
+            const timeStr = new Date().toTimeString().slice(0, 8);
+
+            if (xauData) {
+                state.xauPrice = +xauData.price.toFixed(2);
+                state.xauPrevClose = +xauData.prevClose.toFixed(2);
+                state.xauHigh = +xauData.high.toFixed(2);
+                state.xauLow = +xauData.low.toFixed(2);
+                state.xauChange = +xauData.change.toFixed(2);
+                state.xauChangePct = +xauData.changePct.toFixed(2);
+                state.activeSourceLabel = `实时 · ${xauData.sourceLabel}`;
+                state.syncStatus = 'live';
+                state.lastSyncTime = timeStr;
+
+                if (isSgeTradingHours() && state.sgeAvailable && !state.isUserCalibrated) {
+                    const livePrem = +(state.sgePrice - getConvertedXauCny()).toFixed(2);
+                    if (livePrem > -30 && livePrem < 80) state.domesticPremium = livePrem;
+                }
+
+                const curCny = getDomesticPrice();
+                state.intradayHistory.push({ ts: timeStr, xau: state.xauPrice, cny: curCny });
+                if (state.intradayHistory.length > 100) state.intradayHistory.shift();
+
+                saveState();
+                renderAll();
+
+                if (state.xauPrice !== prevXau) triggerFlash('card-xau', state.xauPrice > prevXau);
+                if (curCny !== prevCny) triggerFlash('card-cny', curCny > prevCny);
+                if (isManual) showToast(`已同步：银行 ¥${curCny.toFixed(2)} / 伦敦金 $${state.xauPrice.toFixed(2)}`);
+            } else {
+                state.syncStatus = 'offline';
+                state.activeSourceLabel = '离线快照';
+                saveState();
+                renderAll();
+                if (isManual) showToast('接口暂不可达，已保留离线快照');
+            }
+
+            if (icon) icon.classList.remove('spin');
+            isSyncing = false;
+        }
+
+        // ==========================================
+        // 2B. 7×24 实时财经快讯流引擎
+        // ==========================================
+        async function fetchSina7x24News() {
+            const t0 = performance.now();
+            const url = 'https://zhibo.sina.com.cn/api/zhibo/feed?page=1&page_size=25&zhibo_id=152&tag_id=0&dire=f&dpc=1&pagesize=25&type=0&callback=CALLBACK';
+            const res = await fetchJsonp(url, 5000);
+            const list = res && res.result && res.result.data && res.result.data.feed && res.result.data.feed.list;
+            if (!Array.isArray(list) || !list.length) throw new Error('新浪快讯空列表');
+            const items = list.map(it => {
+                const rawText = String(it.rich_text || '').replace(/<[^>]+>/g, '').trim();
+                const time = String(it.create_time || '').slice(11, 19) || String(it.create_time || '');
+                return { time, text: rawText, isGold: NEWS_GOLD_REGEX.test(rawText) };
+            }).filter(x => x.text.length > 0);
+            return { items, source: '新浪财经 7×24', ms: Math.round(performance.now() - t0) };
+        }
+
+        async function fetchEastmoney7x24News() {
+            const t0 = performance.now();
+            const url = `https://np-weblist.eastmoney.com/comm/web/getFastNewsList?client=web&biz=web_724&fastColumn=102&sortEnd=&pageSize=25&req_trace=${Date.now()}&callback=CALLBACK`;
+            const res = await fetchJsonp(url, 5000);
+            const list = res && res.data && res.data.fastNewsList;
+            if (!Array.isArray(list) || !list.length) throw new Error('东财快讯空列表');
+            const items = list.map(it => {
+                const rawText = String(it.title || it.summary || '').replace(/<[^>]+>/g, '').trim();
+                const time = String(it.showTime || '').slice(11, 19) || String(it.showTime || '');
+                return { time, text: rawText, isGold: NEWS_GOLD_REGEX.test(rawText) };
+            }).filter(x => x.text.length > 0);
+            return { items, source: '东方财富 7×24', ms: Math.round(performance.now() - t0) };
+        }
+
+        async function syncLiveNews(isManual = false) {
+            const metaEl = document.getElementById('news-sync-meta');
+            if (metaEl) metaEl.textContent = '正在同步实时电报...';
+            let okData = null;
+
+            try {
+                okData = await fetchSina7x24News();
+                diagLogs.news = { ok: true, source: okData.source, ms: okData.ms, val: `${okData.items.length} 条`, raw: 'zhibo_id=152' };
+            } catch (e1) {
+                try {
+                    okData = await fetchEastmoney7x24News();
+                    diagLogs.news = { ok: true, source: okData.source, ms: okData.ms, val: `${okData.items.length} 条`, raw: 'biz=web_724' };
+                } catch (e2) {
+                    diagLogs.news = { ok: false, source: '新浪/东财 7×24', ms: '-', val: '离线演示', raw: 'fallback' };
+                }
+            }
+
+            const nowStr = new Date().toTimeString().slice(0, 8);
+            if (okData && okData.items.length) {
+                newsItems = okData.items;
+                newsSourceLabel = okData.source;
+                newsLastTime = nowStr;
+                if (isManual) showToast(`已刷新 ${okData.source} (${okData.items.length}条)`);
+            } else {
+                newsItems = OFFLINE_NEWS_FALLBACK;
+                newsSourceLabel = '离线演示快讯';
+                newsLastTime = nowStr;
+                if (isManual) showToast('快讯接口暂不可达，已显示离线演示快讯');
+            }
+            renderNewsWire();
+        }
+
+        function setNewsFilter(mode) {
+            newsFilter = mode;
+            document.getElementById('news-filter-gold').classList.toggle('active', mode === 'gold');
+            document.getElementById('news-filter-all').classList.toggle('active', mode === 'all');
+            renderNewsWire();
+        }
+
+        function toggleNewsAutoRefresh() {
+            newsAutoEnabled = !newsAutoEnabled;
+            const btn = document.getElementById('btn-news-auto');
+            btn.textContent = newsAutoEnabled ? '30s自动' : '已暂停';
+            btn.classList.toggle('gold-text', newsAutoEnabled);
+            setupNewsPolling();
+            showToast(newsAutoEnabled ? '快讯已开启每 30 秒自动刷新' : '快讯自动刷新已暂停');
+        }
+
+        function setupNewsPolling() {
+            if (newsTimer) clearInterval(newsTimer);
+            newsTimer = null;
+            if (newsAutoEnabled) newsTimer = setInterval(() => syncLiveNews(false), 30000);
+        }
+
+        function renderNewsWire() {
+            const listEl = document.getElementById('news-wire-list');
+            const metaEl = document.getElementById('news-sync-meta');
+            if (!listEl) return;
+            if (metaEl) metaEl.textContent = `${newsSourceLabel} · ${newsLastTime}`;
+
+            const filtered = newsFilter === 'gold' ? newsItems.filter(x => x.isGold) : newsItems;
+            if (!filtered.length) {
+                listEl.innerHTML = `<div style="text-align:center;font-size:11px;color:var(--text-muted);padding:16px 0;">最近 25 条电报中暂无黄金/宏观关键词，可切换「全部电报」查看</div>`;
+                return;
+            }
+            listEl.innerHTML = filtered.map(it => `
+                <div class="wire-item ${it.isGold ? 'gold-hit' : ''}">
+                    <div class="wire-meta tabular-nums">
+                        <span>🕒 ${it.time}</span>
+                        ${it.isGold ? '<span class="badge badge-gold">黄金·宏观</span>' : '<span class="badge badge-slate">财经电报</span>'}
+                    </div>
+                    <div>${it.text}</div>
+                </div>
+            `).join('');
+        }
+
+        // ==========================================
+        // 2C. 宏观焦点数据卡片渲染与「快速录入」
+        // ==========================================
+        function renderMacroFocus() {
+            const container = document.getElementById('macro-focus-container');
+            if (!container) return;
+            container.innerHTML = (state.macroFocus || []).map(item => {
+                const impactCls = item.impact === '利多黄金' ? 'badge-up' : (item.impact === '利空黄金' ? 'badge-down' : 'badge-gold');
+                const borderStyle = item.status === '待公布'
+                    ? 'border-color:rgba(245,183,49,0.5);'
+                    : (item.impact === '利空黄金' ? 'border-color:rgba(34,197,94,0.38);' : 'border-color:rgba(239,68,68,0.38);');
+                const metricLines = String(item.metrics || '').split('\n').filter(Boolean).map(line =>
+                    `<div style="background:var(--bg-input);border:1px solid var(--border);border-radius:8px;padding:6px 8px;font-size:11px;color:#f8fafc;" class="tabular-nums">${line}</div>`
+                ).join('');
+
+                return `
+                    <div class="card" style="${borderStyle}">
+                        <div class="card-header" style="margin-bottom:6px;">
+                            <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                                <span class="badge ${item.status === '待公布' ? 'badge-gold' : 'badge-slate'}">${item.status}</span>
+                                <span class="badge ${impactCls}">${item.impact}</span>
+                                <span style="font-size:10px;color:var(--text-sub);" class="tabular-nums">${item.time}</span>
+                            </div>
+                            <button class="btn-calibrate" style="min-height:26px;padding:0 8px;" onclick="openMacroModal('${item.id}')">✎ 快速录入</button>
+                        </div>
+                        <div style="font-size:14px;font-weight:800;color:#fff;margin-bottom:8px;">${item.title}</div>
+                        <div style="display:flex;flex-direction:column;gap:5px;margin-bottom:8px;">${metricLines}</div>
+                        <div style="font-size:11px;color:#cbd5e1;line-height:1.5;">${item.note || ''}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openMacroModal(id) {
+            const existing = id ? (state.macroFocus || []).find(x => x.id === id) : null;
+            document.getElementById('modal-macro-title').textContent = existing ? '快速录入 / 更新宏观数据' : '新增宏观焦点数据';
+            document.getElementById('input-macro-id').value = existing ? existing.id : '';
+            document.getElementById('input-macro-title').value = existing ? existing.title : '';
+            document.getElementById('input-macro-time').value = existing ? existing.time : new Date().toLocaleDateString('zh-CN', { month: '2-digit', day: '2-digit' }).replace('/', '-') + ' ' + new Date().toTimeString().slice(0, 5);
+            document.getElementById('input-macro-status').value = existing ? existing.status : '已公布';
+            document.getElementById('input-macro-impact').value = existing ? existing.impact : '利空黄金';
+            document.getElementById('input-macro-metrics').value = existing ? existing.metrics : '';
+            document.getElementById('input-macro-note').value = existing ? existing.note : '';
+            document.getElementById('modal-macro').classList.remove('hidden');
+        }
+
+        function saveMacroFocus() {
+            const id = document.getElementById('input-macro-id').value;
+            const title = document.getElementById('input-macro-title').value.trim();
+            if (!title) { showToast('请输入事件标题'); return; }
+            const payload = {
+                id: id || ('macro_' + Date.now()),
+                title,
+                time: document.getElementById('input-macro-time').value.trim() || '刚刚',
+                status: document.getElementById('input-macro-status').value,
+                impact: document.getElementById('input-macro-impact').value,
+                metrics: document.getElementById('input-macro-metrics').value.trim(),
+                note: document.getElementById('input-macro-note').value.trim()
+            };
+            const idx = state.macroFocus.findIndex(x => x.id === payload.id);
+            if (idx >= 0) state.macroFocus[idx] = payload;
+            else state.macroFocus.unshift(payload);
+
+            saveState();
+            renderMacroFocus();
+            closeModal('modal-macro');
+            showToast('宏观焦点数据已保存');
+        }
+
+        function resetMacroFocus() {
+            state.macroFocus = JSON.parse(JSON.stringify(DEFAULT_MACRO_FOCUS));
+            saveState();
+            renderMacroFocus();
+            showToast('已恢复默认宏观焦点卡片');
+        }
+
+        // ==========================================
+        // 3. 价格计算与渲染逻辑
+        // ==========================================
+        function getConvertedXauCny() {
+            return (state.xauPrice * state.usdCny) / OZ_TO_GRAM;
+        }
+
+        function getDomesticPrice() {
+            if (state.domesticMode === 'sge_direct' && isSgeTradingHours() && state.sgeAvailable && state.sgePrice > 200) {
+                return +(state.sgePrice + (state.bankSpreadSge || 0)).toFixed(2);
+            }
+            return +(getConvertedXauCny() + (state.domesticPremium || 0)).toFixed(2);
+        }
+
+        function getDomesticSellPrice() {
+            return +(getDomesticPrice() - (state.bankBidAsk || 3.5)).toFixed(2);
+        }
+
+        function fmtNum(n, dec = 2) {
+            return Number(n).toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+        }
+
+        function triggerFlash(id, isUp) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.classList.remove('flash-up', 'flash-down');
+            void el.offsetWidth;
+            el.classList.add(isUp ? 'flash-up' : 'flash-down');
+            setTimeout(() => el.classList.remove('flash-up', 'flash-down'), 700);
+        }
+
+        function renderAll() {
+            renderSyncHeader();
+            renderQuotes();
+            renderStrategyAlert();
+            renderPosition();
+            renderTiers();
+            renderTrades();
+            renderMacroFocus();
+            renderNewsWire();
+            renderRuler();
+            drawIntradayChart();
+        }
+
+        function renderSyncHeader() {
+            const dot = document.getElementById('status-dot');
+            const meta = document.getElementById('sync-meta');
+            const offBanner = document.getElementById('offline-banner');
+            dot.className = 'status-dot ' + state.syncStatus;
+
+            if (state.syncStatus === 'live') {
+                meta.textContent = `${state.activeSourceLabel} · ${state.lastSyncTime}`;
+                offBanner.classList.add('hidden');
+            } else if (state.syncStatus === 'syncing') {
+                meta.textContent = '正在拉取实时行情...';
+            } else {
+                meta.textContent = `离线快照 · 12/16 零售后基准`;
+                offBanner.classList.remove('hidden');
+            }
+
+            const iv = INTERVAL_OPTIONS.find(x => x.sec === state.refreshSec) || INTERVAL_OPTIONS[1];
+            document.getElementById('btn-interval').textContent = iv.label;
+        }
+
+        function renderQuotes() {
+            const cnyBuy = getDomesticPrice();
+            const cnySell = getDomesticSellPrice();
+            const sgeOpen = isSgeTradingHours();
+
+            const bankSel = document.getElementById('bank-selector');
+            if (bankSel && bankSel.value !== state.selectedBank) bankSel.value = state.selectedBank;
+
+            document.getElementById('price-cny').textContent = cnyBuy.toFixed(2);
+            document.getElementById('price-cny-sell').textContent = `¥${cnySell.toFixed(2)}`;
+            document.getElementById('bank-bidask-label').textContent = `银行点差 ¥${(state.bankBidAsk || 0).toFixed(2)}/g`;
+
+            const cnyChg = cnyBuy * (state.xauChangePct / 100);
+            const cnyChgEl = document.getElementById('change-cny');
+            cnyChgEl.textContent = `${cnyChg >= 0 ? '+' : '-'}¥${Math.abs(cnyChg).toFixed(2)} (${state.xauChangePct >= 0 ? '+' : ''}${state.xauChangePct.toFixed(2)}%)`;
+            cnyChgEl.className = `sub-change tabular-nums ${state.xauChangePct >= 0 ? 'text-up' : 'text-down'}`;
+
+            const modeBadge = document.getElementById('cny-mode-badge');
+            const sessBadge = document.getElementById('sge-session-badge');
+            if (state.domesticMode === 'sge_direct') {
+                modeBadge.textContent = (sgeOpen && state.sgeAvailable) ? '上金所 Au99.99 直连' : '上金所休市 · 国际金价联动';
+            } else {
+                modeBadge.textContent = state.isUserCalibrated ? '24H银行实时联动 (已对齐App)' : '24H银行实时联动';
+            }
+            sessBadge.textContent = sgeOpen ? '上金所盘中' : '上金所休市 · 国际驱动';
+            sessBadge.className = sgeOpen ? 'badge badge-down' : 'badge badge-gold';
+
+            const premSign = state.domesticPremium >= 0 ? '+' : '-';
+            document.getElementById('cny-breakdown').textContent =
+                `沪金Au99.99参考 ¥${state.sgePrice.toFixed(2)} | 汇率 ${state.usdCny.toFixed(4)} | 银行点差/溢价 ${premSign}¥${Math.abs(state.domesticPremium).toFixed(2)}`;
+
+            document.getElementById('price-xau').textContent = fmtNum(state.xauPrice, 2);
+            const chEl = document.getElementById('change-xau');
+            chEl.textContent = `${state.xauChange >= 0 ? '+' : '-'}$${Math.abs(state.xauChange).toFixed(2)} (${state.xauChangePct >= 0 ? '+' : ''}${state.xauChangePct.toFixed(2)}%)`;
+            chEl.className = `tabular-nums ${state.xauChange >= 0 ? 'text-up' : 'text-down'}`;
+            chEl.style.fontSize = '12px';
+            chEl.style.fontWeight = '700';
+
+            document.getElementById('xau-high').textContent = fmtNum(state.xauHigh, 2);
+            document.getElementById('xau-low').textContent = fmtNum(state.xauLow, 2);
+            document.getElementById('xau-source-pill').textContent = state.activeSourceLabel.replace('实时 · ', '');
+
+            const lvlBadge = document.getElementById('xau-level-badge');
+            if (state.xauPrice >= 3700) {
+                lvlBadge.textContent = '$3,700 站稳上方';
+                lvlBadge.className = 'badge badge-up';
+            } else if (state.xauPrice < 3656) {
+                lvlBadge.textContent = '⚠️ 跌破 $3,656 警戒';
+                lvlBadge.className = 'badge badge-up';
+            } else {
+                lvlBadge.textContent = '$3,700 失守·弱势震荡';
+                lvlBadge.className = 'badge badge-down';
+            }
+
+            const distPivot = state.xauPrice - 3656;
+            const distSup = state.xauPrice - 3600;
+            document.getElementById('dist-support').textContent = `${distPivot >= 0 ? '+' : '-'}$${Math.abs(distPivot).toFixed(2)}`;
+            document.getElementById('dist-resist').textContent = `${distSup >= 0 ? '+' : '-'}$${Math.abs(distSup).toFixed(2)}`;
+
+            document.getElementById('compact-cny').textContent = `¥${cnyBuy.toFixed(2)}`;
+            document.getElementById('compact-xau').textContent = `$${fmtNum(state.xauPrice, 2)}`;
+            document.getElementById('strategy-cur-cny').textContent = `¥${cnyBuy.toFixed(2)}`;
+            document.getElementById('forecast-cur-xau').textContent = fmtNum(state.xauPrice, 2);
+        }
+
+        function renderStrategyAlert() {
+            const cny = getDomesticPrice();
+            const xau = state.xauPrice;
+            const banner = document.getElementById('strategy-alert-banner');
+            const tag = document.getElementById('strategy-alert-tag');
+            const text = document.getElementById('strategy-alert-text');
+            const preTier = state.tiers[0];
+
+            banner.className = 'alert-banner';
+            if (xau < 3656 || cny <= 790) {
+                banner.classList.add('danger');
+                tag.textContent = '破位警戒';
+                text.textContent = `伦敦金现跌破 $3,656（国内约 ¥790）短期分水岭，严禁未高抛直接接飞刀，关注 $3,600（¥778）支撑`;
+            } else if (cny >= preTier.sell - 5) {
+                banner.classList.add('danger');
+                tag.textContent = '接近高抛';
+                text.textContent = `银行价 ¥${cny.toFixed(2)} 已进入前置小T档 (¥${preTier.sell}) 高抛区，建议轻仓 50–100g 落袋`;
+            } else if (cny <= preTier.buy + 5) {
+                banner.classList.add('success');
+                tag.textContent = '接近低接';
+                text.textContent = `银行价 ¥${cny.toFixed(2)} 接近前置档低接目标 (¥${preTier.buy})，确认企稳后再行接回`;
+            } else {
+                tag.textContent = '今夜焦点';
+                text.textContent = `22:15 工业产出 / 22:45 PMI 将公布 · 距前置高抛 ¥${preTier.sell} 差 +¥${(preTier.sell - cny).toFixed(2)}`;
+            }
+        }
+
+        function renderPosition() {
+            const cny = getDomesticPrice();
+            const grams = state.position.grams || 800;
+            const totalCost = state.position.totalCost || 748000;
+            const origAvg = totalCost / grams;
+            const totalTProfit = state.trades.reduce((s, t) => s + t.netProfit, 0);
+            const effAvg = Math.max(0, (totalCost - totalTProfit) / grams);
+            const mktVal = grams * cny;
+            const pnl = mktVal - (totalCost - totalTProfit);
+            const pct = effAvg > 0 ? Math.min(100, (cny / effAvg) * 100) : 100;
+            const gap = effAvg - cny;
+
+            document.getElementById('pos-grams').textContent = `${grams}g`;
+            document.getElementById('pos-orig-avg').textContent = `¥${origAvg.toFixed(2)}`;
+            document.getElementById('pos-eff-avg').textContent = `¥${effAvg.toFixed(2)}`;
+            document.getElementById('pos-mkt-val').textContent = `¥${Math.round(mktVal).toLocaleString('en-US')}`;
+
+            const pnlEl = document.getElementById('pos-pnl');
+            pnlEl.textContent = `${pnl >= 0 ? '+' : '-'}¥${Math.round(Math.abs(pnl)).toLocaleString('en-US')}`;
+            pnlEl.className = `metric-val ${pnl >= 0 ? 'text-up' : 'text-down'}`;
+
+            document.getElementById('pos-t-profit').textContent = `+¥${Math.round(totalTProfit).toLocaleString('en-US')}`;
+            document.getElementById('pos-recovery-pct').textContent = `${pct.toFixed(2)}%`;
+            document.getElementById('pos-recovery-bar').style.width = `${pct.toFixed(1)}%`;
+            document.getElementById('pos-gap-text').textContent = gap > 0
+                ? `距回本还差 +¥${gap.toFixed(2)}/g (+${((gap / cny) * 100).toFixed(2)}%) · 严守纪律，静待反抽高抛降本`
+                : `🎉 已实现回本并浮盈 +¥${Math.abs(gap).toFixed(2)}/g`;
+        }
+
+        function renderTiers() {
+            const cny = getDomesticPrice();
+            const container = document.getElementById('tiers-container');
+            container.innerHTML = state.tiers.map(t => {
+                const sellDiff = t.sell - cny;
+                const buyDiff = cny - t.buy;
+                // 实时金价接近目标 ±5元时自动高亮提示
+                const isSellNear = cny >= t.sell - 5;
+                const isBuyNear = Math.abs(cny - t.buy) <= 5 || cny <= t.buy;
+                const cardCls = `tier-card ${t.featured ? 'featured' : ''} ${isSellNear ? 'triggered-sell' : (isBuyNear ? 'triggered-buy' : '')}`;
+
+                return `
+                    <div class="${cardCls}" onclick="openTierModal(${t.id})">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                            <div style="display:flex;align-items:center;gap:6px;">
+                                <span style="font-size:13px;font-weight:800;color:#fff;">${t.name}</span>
+                                <span class="badge ${t.featured ? 'badge-gold' : 'badge-slate'}">${t.badge}</span>
+                            </div>
+                            <span style="font-size:11px;color:var(--gold);font-weight:700;">建议 ${t.gramsText}</span>
+                        </div>
+                        <div class="tier-prices tabular-nums">
+                            <div class="tier-pbox">
+                                <div style="font-size:10px;color:var(--text-sub);">高抛目标价</div>
+                                <div style="font-size:15px;font-weight:800;color:var(--up);margin-top:2px;">¥${Number(t.sell).toFixed(2)}</div>
+                                <div style="font-size:10px;color:${isSellNear ? 'var(--up)' : 'var(--text-muted)'};">
+                                    ${cny >= t.sell ? '🔥 已触及高抛区' : (isSellNear ? `⚡ 接近高抛 (差 ¥${sellDiff.toFixed(2)})` : `距现价 +¥${sellDiff.toFixed(2)}`)}
+                                </div>
+                            </div>
+                            <div class="tier-pbox">
+                                <div style="font-size:10px;color:var(--text-sub);">低接目标价</div>
+                                <div style="font-size:15px;font-weight:800;color:var(--down);margin-top:2px;">¥${Number(t.buy).toFixed(2)}</div>
+                                <div style="font-size:10px;color:${isBuyNear ? 'var(--down)' : 'var(--text-muted)'};">
+                                    ${cny <= t.buy ? '✅ 已触及低接区' : (isBuyNear ? `⚡ 接近低接 (差 ¥${buyDiff.toFixed(2)})` : `距现价 -¥${buyDiff.toFixed(2)}`)}
+                                </div>
+                            </div>
+                        </div>
+                        <div style="font-size:10px;color:var(--text-sub);display:flex;justify-content:space-between;gap:8px;">
+                            <span>${t.note}</span>
+                            <span style="color:var(--text-muted);flex-shrink:0;">点击编辑</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderTrades() {
+            const list = document.getElementById('trades-list');
+            document.getElementById('trade-count-badge').textContent = `${state.trades.length} 笔记录`;
+            if (!state.trades.length) {
+                list.innerHTML = '<div style="text-align:center;font-size:11px;color:var(--text-muted);padding:10px 0;">暂无倒T记录，完成高抛低吸后可在此记账摊薄均价</div>';
+                return;
+            }
+            list.innerHTML = state.trades.map((tr, idx) => `
+                <div style="background:var(--bg-input);border:1px solid var(--border);border-radius:10px;padding:9px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;" class="tabular-nums">
+                    <div>
+                        <div style="font-size:12px;font-weight:700;color:#fff;">
+                            抛 ¥${tr.sell.toFixed(2)} → 接 ¥${tr.buy.toFixed(2)} · ${tr.grams}g
+                        </div>
+                        <div style="font-size:10px;color:var(--text-muted);margin-top:2px;">${tr.date} · 扣除点差 ¥${tr.fee.toFixed(2)}/g</div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:8px;">
+                        <span style="font-size:13px;font-weight:800;color:${tr.netProfit >= 0 ? 'var(--up)' : 'var(--down)'};">
+                            ${tr.netProfit >= 0 ? '+' : '-'}¥${Math.abs(tr.netProfit).toFixed(0)}
+                        </span>
+                        <button class="btn-chip" style="min-height:26px;padding:0 7px;color:var(--text-muted);" onclick="deleteTrade(${idx})">删</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderRuler() {
+            const cur = state.xauPrice;
+            const cny = getDomesticPrice();
+            const container = document.getElementById('ruler-container');
+            let html = '';
+            let inserted = false;
+
+            const markerHtml = `
+                <div class="ruler-live-marker">
+                    <span>📍 当前伦敦金现 $${fmtNum(cur, 2)}</span>
+                    <span>银行实时 ≈ ¥${cny.toFixed(2)}/g</span>
+                </div>
+            `;
+
+            for (const lv of TECH_LEVELS) {
+                if (!inserted && cur >= lv.xau) {
+                    html += markerHtml;
+                    inserted = true;
+                }
+                const diff = cur - lv.xau;
+                html += `
+                    <div class="ruler-row ${lv.type}">
+                        <div>
+                            <div style="font-weight:800;color:#fff;">$${fmtNum(lv.xau, 0)} <span style="color:var(--gold);font-weight:600;font-size:11px;">(≈ ¥${lv.cny})</span></div>
+                            <div style="font-size:10px;color:var(--text-sub);margin-top:1px;">${lv.label}</div>
+                        </div>
+                        <div style="text-align:right;font-size:11px;font-weight:700;color:${diff >= 0 ? 'var(--down)' : 'var(--up)'};">
+                            ${diff >= 0 ? '上方 ' : '下方 '}$${Math.abs(diff).toFixed(1)}
+                        </div>
+                    </div>
+                `;
+            }
+            if (!inserted) html += markerHtml;
+            container.innerHTML = html;
+        }
+
+        // ==========================================
+        // 3B. 实时分时走势图 (HTML5 Canvas + 触控交互)
+        // ==========================================
+        function drawIntradayChart() {
+            const canvas = document.getElementById('intraday-canvas');
+            if (!canvas) return;
+            const rect = canvas.getBoundingClientRect();
+            if (rect.width === 0 || rect.height === 0) return;
+
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            const ctx = canvas.getContext('2d');
+            ctx.scale(dpr, dpr);
+
+            const w = rect.width;
+            const h = rect.height;
+            const pts = state.intradayHistory || [];
+            const infoEl = document.getElementById('chart-hover-info');
+
+            ctx.clearRect(0, 0, w, h);
+
+            const vals = pts.map(p => chartMode === 'cny' ? p.cny : p.xau);
+            let minV = Math.min(...vals);
+            let maxV = Math.max(...vals);
+            if (maxV - minV < 0.01) { minV -= 1; maxV += 1; }
+            const pad = { top: 18, right: 12, bottom: 22, left: 48 };
+            const cw = w - pad.left - pad.right;
+            const ch = h - pad.top - pad.bottom;
+
+            ctx.strokeStyle = 'rgba(30, 41, 59, 0.8)';
+            ctx.lineWidth = 1;
+            ctx.font = '10px Inter, sans-serif';
+            ctx.fillStyle = '#64748b';
+            for (let i = 0; i <= 3; i++) {
+                const y = pad.top + (ch / 3) * i;
+                ctx.beginPath();
+                ctx.moveTo(pad.left, y);
+                ctx.lineTo(w - pad.right, y);
+                ctx.stroke();
+                const lblVal = maxV - ((maxV - minV) / 3) * i;
+                ctx.fillText(chartMode === 'cny' ? `¥${lblVal.toFixed(1)}` : `$${lblVal.toFixed(0)}`, 4, y + 3);
+            }
+
+            if (vals.length === 1) {
+                const y = pad.top + ch / 2;
+                ctx.fillStyle = '#f5b731';
+                ctx.beginPath();
+                ctx.arc(pad.left + cw / 2, y, 4, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#94a3b8';
+                ctx.fillText('等待下一笔实时同步绘制曲线...', pad.left + 12, h - 6);
+                if (infoEl) infoEl.innerHTML = `已记录 <b class="text-gold">1</b> 笔 · 触控可查点位`;
+                return;
+            }
+
+            const getX = i => pad.left + (i / (vals.length - 1)) * cw;
+            const getY = v => pad.top + ((maxV - v) / (maxV - minV)) * ch;
+
+            const grad = ctx.createLinearGradient(0, pad.top, 0, h - pad.bottom);
+            grad.addColorStop(0, 'rgba(245, 183, 49, 0.28)');
+            grad.addColorStop(1, 'rgba(245, 183, 49, 0.0)');
+            ctx.beginPath();
+            ctx.moveTo(getX(0), h - pad.bottom);
+            vals.forEach((v, i) => ctx.lineTo(getX(i), getY(v)));
+            ctx.lineTo(getX(vals.length - 1), h - pad.bottom);
+            ctx.closePath();
+            ctx.fillStyle = grad;
+            ctx.fill();
+
+            ctx.beginPath();
+            vals.forEach((v, i) => i === 0 ? ctx.moveTo(getX(i), getY(v)) : ctx.lineTo(getX(i), getY(v)));
+            ctx.strokeStyle = '#f5b731';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // 触控/鼠标十字准星与点位显示
+            const activeIdx = (chartTouchIdx !== null && pts[chartTouchIdx]) ? chartTouchIdx : (vals.length - 1);
+            const ax = getX(activeIdx);
+            const ay = getY(vals[activeIdx]);
+
+            if (chartTouchIdx !== null && pts[chartTouchIdx]) {
+                ctx.strokeStyle = 'rgba(245, 183, 49, 0.55)';
+                ctx.setLineDash([3, 3]);
+                ctx.beginPath();
+                ctx.moveTo(ax, pad.top);
+                ctx.lineTo(ax, h - pad.bottom);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                const pt = pts[chartTouchIdx];
+                if (infoEl) {
+                    infoEl.innerHTML = `<b class="text-gold">${pt.ts}</b> · 银行 ¥${pt.cny.toFixed(2)} / 伦敦金 $${pt.xau.toFixed(2)}`;
+                }
+            } else if (infoEl) {
+                infoEl.innerHTML = `已记录 <b class="text-gold">${pts.length}</b> 笔 · 触控可查点位`;
+            }
+
+            ctx.fillStyle = '#f5b731';
+            ctx.beginPath();
+            ctx.arc(ax, ay, 4, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#64748b';
+            ctx.fillText(pts[0].ts, pad.left, h - 6);
+            const lastTs = pts[pts.length - 1].ts;
+            ctx.fillText(lastTs, w - pad.right - ctx.measureText(lastTs).width, h - 6);
+        }
+
+        function bindChartInteraction() {
+            const canvas = document.getElementById('intraday-canvas');
+            if (!canvas) return;
+            const handlePos = (clientX) => {
+                const pts = state.intradayHistory || [];
+                if (pts.length <= 1) return;
+                const rect = canvas.getBoundingClientRect();
+                const padLeft = 48;
+                const padRight = 12;
+                const cw = rect.width - padLeft - padRight;
+                const relX = Math.max(0, Math.min(cw, clientX - rect.left - padLeft));
+                const idx = Math.round((relX / cw) * (pts.length - 1));
+                chartTouchIdx = idx;
+                drawIntradayChart();
+            };
+
+            canvas.addEventListener('touchstart', e => {
+                if (e.touches && e.touches[0]) handlePos(e.touches[0].clientX);
+            }, { passive: true });
+            canvas.addEventListener('touchmove', e => {
+                if (e.touches && e.touches[0]) handlePos(e.touches[0].clientX);
+            }, { passive: true });
+            canvas.addEventListener('touchend', () => {
+                chartTouchIdx = null;
+                drawIntradayChart();
+            });
+            canvas.addEventListener('mousemove', e => handlePos(e.clientX));
+            canvas.addEventListener('mouseleave', () => {
+                chartTouchIdx = null;
+                drawIntradayChart();
+            });
+        }
+
+        // ==========================================
+        // 4. 交互控制、跨设备备份迁移与版本强刷
+        // ==========================================
+        function forceReloadApp() {
+            showToast('正在强刷拉取最新部署版本...');
+            setTimeout(() => {
+                const baseUrl = window.location.href.split('?')[0].split('#')[0];
+                window.location.replace(baseUrl + '?v=' + Date.now());
+            }, 300);
+        }
+
+        function buildBackupPayload() {
+            return JSON.stringify({
+                app: '黄金移动盯盘助手',
+                exportedAt: new Date().toISOString(),
+                data: {
+                    selectedBank: state.selectedBank,
+                    bankBidAsk: state.bankBidAsk,
+                    domesticMode: state.domesticMode,
+                    isUserCalibrated: state.isUserCalibrated,
+                    domesticPremium: state.domesticPremium,
+                    bankSpreadSge: state.bankSpreadSge,
+                    position: state.position,
+                    tiers: state.tiers,
+                    trades: state.trades,
+                    macroFocus: state.macroFocus
+                }
+            }, null, 2);
+        }
+
+        function openBackupModal() {
+            document.getElementById('backup-textarea').value = buildBackupPayload();
+            document.getElementById('modal-backup').classList.remove('hidden');
+        }
+
+        function copyBackupCode() {
+            const ta = document.getElementById('backup-textarea');
+            ta.value = buildBackupPayload();
+            ta.select();
+            ta.setSelectionRange(0, 99999);
+            try {
+                document.execCommand('copy');
+                showToast('备份码已复制到剪贴板，可直接发送到微信/电脑粘贴');
+            } catch (e) {
+                showToast('请长按文本框全选复制');
+            }
+        }
+
+        function exportBackupJson() {
+            const payload = buildBackupPayload();
+            const blob = new Blob([payload], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const dateStr = new Date().toISOString().slice(0, 10);
+            a.href = url;
+            a.download = `gold_backup_${dateStr}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('已导出 JSON 备份文件');
+        }
+
+        function applyBackupJson(rawText) {
+            try {
+                const parsed = JSON.parse(rawText);
+                const d = parsed && parsed.data ? parsed.data : parsed;
+                if (!d || typeof d !== 'object') throw new Error('格式无效');
+                if (d.selectedBank) state.selectedBank = d.selectedBank;
+                if (typeof d.bankBidAsk === 'number') state.bankBidAsk = d.bankBidAsk;
+                if (d.domesticMode) state.domesticMode = d.domesticMode;
+                if (typeof d.isUserCalibrated === 'boolean') state.isUserCalibrated = d.isUserCalibrated;
+                if (typeof d.domesticPremium === 'number') state.domesticPremium = d.domesticPremium;
+                if (typeof d.bankSpreadSge === 'number') state.bankSpreadSge = d.bankSpreadSge;
+                if (d.position && d.position.grams > 0) state.position = d.position;
+                if (Array.isArray(d.tiers) && d.tiers.length === 5) state.tiers = d.tiers;
+                if (Array.isArray(d.trades)) state.trades = d.trades;
+                if (Array.isArray(d.macroFocus) && d.macroFocus.length) state.macroFocus = d.macroFocus;
+
+                saveState();
+                renderAll();
+                closeModal('modal-backup');
+                showToast('✅ 数据已成功恢复并同步到本地！');
+            } catch (e) {
+                showToast('恢复失败：请检查粘贴的备份码是否完整');
+            }
+        }
+
+        function restoreFromTextarea() {
+            const raw = document.getElementById('backup-textarea').value.trim();
+            if (!raw) { showToast('请先粘贴备份码'); return; }
+            applyBackupJson(raw);
+        }
+
+        function importBackupFile(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => applyBackupJson(String(e.target.result || ''));
+            reader.readAsText(file);
+        }
+
+        function switchTab(tab) {
+            currentTab = tab;
+            ['overview', 'strategy', 'news', 'forecast'].forEach(t => {
+                document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+                document.getElementById('nav-' + t).classList.toggle('active', t === tab);
+            });
+            document.getElementById('compact-ticker').classList.toggle('hidden', tab === 'overview');
+            window.scrollTo({ top: 0, behavior: 'instant' });
+            if (tab === 'overview') setTimeout(drawIntradayChart, 30);
+        }
+
+        function switchChartMode(mode) {
+            chartMode = mode;
+            document.getElementById('btn-chart-cny').classList.toggle('active', mode === 'cny');
+            document.getElementById('btn-chart-xau').classList.toggle('active', mode === 'xau');
+            drawIntradayChart();
+        }
+
+        function cycleRefreshInterval() {
+            const idx = INTERVAL_OPTIONS.findIndex(x => x.sec === state.refreshSec);
+            const next = INTERVAL_OPTIONS[(idx + 1) % INTERVAL_OPTIONS.length];
+            state.refreshSec = next.sec;
+            saveState();
+            setupPolling();
+            renderSyncHeader();
+            showToast(next.sec > 0 ? `自动刷新已设为每 ${next.label}` : '已暂停自动刷新');
+        }
+
+        function setupPolling() {
+            if (pollTimer) clearInterval(pollTimer);
+            pollTimer = null;
+            if (state.refreshSec > 0) pollTimer = setInterval(() => syncLivePrices(false), state.refreshSec * 1000);
+        }
+
+        function onBankChange(bankKey) {
+            const p = BANK_PRESETS[bankKey];
+            if (!p) return;
+            state.selectedBank = bankKey;
+            state.bankBidAsk = p.bidAsk;
+            saveState();
+            renderQuotes();
+            showToast(`已切换至 ${p.name}`);
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function openSourceModal() {
+            document.getElementById('source-options-list').innerHTML = SOURCE_OPTIONS.map(s => `
+                <div onclick="selectSource('${s.id}')" style="padding:10px 12px;border-radius:12px;border:1px solid ${state.sourcePref === s.id ? 'var(--gold)' : 'var(--border)'};background:${state.sourcePref === s.id ? 'var(--gold-dim)' : 'var(--bg-input)'};cursor:pointer;">
+                    <div style="font-size:13px;font-weight:700;color:${state.sourcePref === s.id ? 'var(--gold)' : '#fff'};">${s.name}</div>
+                    <div style="font-size:11px;color:var(--text-sub);margin-top:2px;">${s.desc}</div>
+                </div>
+            `).join('');
+            document.getElementById('modal-source').classList.remove('hidden');
+        }
+
+        function selectSource(id) {
+            state.sourcePref = id;
+            saveState();
+            closeModal('modal-source');
+            syncLivePrices(true);
+        }
+
+        function openDiagModal() {
+            renderDiagModal();
+            document.getElementById('modal-diag').classList.remove('hidden');
+        }
+
+        function renderDiagModal() {
+            const items = [
+                { title: '伦敦金现 (XAU/USD)', d: diagLogs.xau },
+                { title: '实时汇率 (USD/CNY)', d: diagLogs.fx },
+                { title: '上金所现货 (Au99.99)', d: diagLogs.sge },
+                { title: 'Goldprice CNY 直算', d: diagLogs.gpCny },
+                { title: '7×24 实时财经快讯流', d: diagLogs.news }
+            ];
+            document.getElementById('diag-list').innerHTML = items.map(it => {
+                const d = it.d || { ok: false, source: '待检测', ms: '-', val: '--', raw: '' };
+                return `
+                    <div style="background:var(--bg-input);border:1px solid var(--border);border-radius:10px;padding:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                        <div style="min-width:0;">
+                            <div style="font-size:12px;font-weight:700;color:#fff;display:flex;align-items:center;gap:6px;">
+                                <span>${it.title}</span>
+                                <span class="badge ${d.ok ? 'badge-down' : 'badge-up'}">${d.ok ? '正常' : '备用/异常'}</span>
+                            </div>
+                            <div style="font-size:10px;color:var(--text-sub);margin-top:2px;">通道: ${d.source} · 耗时: ${d.ms}ms</div>
+                            ${d.raw ? `<div style="font-size:9px;color:var(--text-muted);margin-top:1px;overflow:hidden;text-overflow:ellipsis;">报文: ${d.raw}</div>` : ''}
+                        </div>
+                        <div style="font-size:12px;font-weight:800;color:var(--gold);flex-shrink:0;" class="tabular-nums">${d.val}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openCalibrateModal() {
+            tempDomesticMode = state.domesticMode;
+            updateCalibrateModeUI();
+            document.getElementById('input-cal-cny').value = getDomesticPrice().toFixed(2);
+            document.getElementById('input-bank-bidask').value = (state.bankBidAsk || 3.5).toFixed(2);
+            document.getElementById('input-domestic-premium').value = (state.domesticPremium || 0).toFixed(2);
+            document.getElementById('modal-calibrate').classList.remove('hidden');
+        }
+
+        function setDomesticMode(mode) {
+            tempDomesticMode = mode;
+            updateCalibrateModeUI();
+        }
+
+        function updateCalibrateModeUI() {
+            const b1 = document.getElementById('mode-btn-bank');
+            const b2 = document.getElementById('mode-btn-sge');
+            b1.style.borderColor = tempDomesticMode === 'bank_live' ? 'var(--gold)' : 'var(--border)';
+            b1.style.color = tempDomesticMode === 'bank_live' ? 'var(--gold)' : '#94a3b8';
+            b2.style.borderColor = tempDomesticMode === 'sge_direct' ? 'var(--gold)' : 'var(--border)';
+            b2.style.color = tempDomesticMode === 'sge_direct' ? 'var(--gold)' : '#94a3b8';
+        }
+
+        function saveCalibration() {
+            const calCny = parseFloat(document.getElementById('input-cal-cny').value);
+            const bidAsk = parseFloat(document.getElementById('input-bank-bidask').value);
+            const manualPrem = parseFloat(document.getElementById('input-domestic-premium').value);
+
+            state.domesticMode = tempDomesticMode;
+            if (!isNaN(bidAsk) && bidAsk >= 0 && bidAsk < 30) state.bankBidAsk = +bidAsk.toFixed(2);
+
+            const oldCny = getDomesticPrice();
+            if (!isNaN(calCny) && calCny > 200 && Math.abs(calCny - oldCny) > 0.005) {
+                state.domesticPremium = +(calCny - getConvertedXauCny()).toFixed(2);
+                state.bankSpreadSge = +(calCny - state.sgePrice).toFixed(2);
+                state.isUserCalibrated = true;
+            } else if (!isNaN(manualPrem)) {
+                state.domesticPremium = +manualPrem.toFixed(2);
+                state.isUserCalibrated = true;
+            }
+            saveState();
+            renderAll();
+            closeModal('modal-calibrate');
+            showToast(`已对齐银行价，锁定溢价 ${state.domesticPremium >= 0 ? '+' : ''}¥${state.domesticPremium.toFixed(2)}/g`);
+        }
+
+        function openPosModal() {
+            document.getElementById('input-pos-grams').value = state.position.grams;
+            document.getElementById('input-pos-cost').value = state.position.totalCost;
+            document.getElementById('modal-pos').classList.remove('hidden');
+        }
+
+        function savePosition() {
+            const g = parseFloat(document.getElementById('input-pos-grams').value);
+            const c = parseFloat(document.getElementById('input-pos-cost').value);
+            if (g > 0 && c > 0) {
+                state.position.grams = g;
+                state.position.totalCost = c;
+                saveState();
+                renderPosition();
+                closeModal('modal-pos');
+                showToast('持仓数据已保存');
+            }
+        }
+
+        function openTierModal(id) {
+            const t = state.tiers.find(x => x.id === id);
+            if (!t) return;
+            document.getElementById('modal-tier-title').textContent = `微调：${t.name}`;
+            document.getElementById('input-tier-id').value = t.id;
+            document.getElementById('input-tier-sell').value = t.sell;
+            document.getElementById('input-tier-buy').value = t.buy;
+            document.getElementById('input-tier-grams').value = t.gramsText;
+            document.getElementById('modal-tier').classList.remove('hidden');
+        }
+
+        function saveTierEdit() {
+            const id = parseInt(document.getElementById('input-tier-id').value, 10);
+            const t = state.tiers.find(x => x.id === id);
+            if (!t) return;
+            const sell = parseFloat(document.getElementById('input-tier-sell').value);
+            const buy = parseFloat(document.getElementById('input-tier-buy').value);
+            const gText = document.getElementById('input-tier-grams').value.trim();
+            if (sell > 0) t.sell = sell;
+            if (buy > 0) t.buy = buy;
+            if (gText) t.gramsText = gText;
+            saveState();
+            renderTiers();
+            renderStrategyAlert();
+            closeModal('modal-tier');
+            showToast(`${t.name} 已更新`);
+        }
+
+        function addTTrade() {
+            const sell = parseFloat(document.getElementById('t-sell').value);
+            const buy = parseFloat(document.getElementById('t-buy').value);
+            const grams = parseFloat(document.getElementById('t-grams').value);
+            const fee = parseFloat(document.getElementById('t-fee').value) || 0;
+            if (!(sell > 0 && buy > 0 && grams > 0)) {
+                showToast('请填写完整的高抛价、低接价和克重');
+                return;
+            }
+            const netProfit = (sell - buy - fee) * grams;
+            state.trades.unshift({
+                sell, buy, grams, fee, netProfit,
+                date: new Date().toLocaleDateString('zh-CN', { month: '2-digit', day: '2-digit' })
+            });
+            saveState();
+            renderPosition();
+            renderTrades();
+            document.getElementById('t-sell').value = '';
+            document.getElementById('t-buy').value = '';
+            showToast(`已记账：净收益 ${netProfit >= 0 ? '+' : '-'}¥${Math.abs(netProfit).toFixed(0)}，均价已摊薄`);
+        }
+
+        function deleteTrade(idx) {
+            state.trades.splice(idx, 1);
+            saveState();
+            renderPosition();
+            renderTrades();
+            showToast('已删除该笔做T记录');
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+        }
+
+        window.addEventListener('scroll', () => {
+            if (currentTab !== 'overview') return;
+            document.getElementById('compact-ticker').classList.toggle('hidden', window.scrollY < 220);
+        });
+
+        window.addEventListener('resize', () => {
+            if (currentTab === 'overview') drawIntradayChart();
+        });
+
+        window.onload = function () {
+            initPwaAssets();
+            bindChartInteraction();
+            renderAll();
+            syncLivePrices(false);
+            syncLiveNews(false);
+            setupPolling();
+            setupNewsPolling();
+        };
+    </script>
+</body>
+</html>
