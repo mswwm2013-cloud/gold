@@ -8,7 +8,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0f17'/%3E%3Cpolygon points='14,46 50,46 44,20 20,20' fill='%23f5b841'/%3E%3Ctext x='32' y='39' font-family='sans-serif' font-weight='900' font-size='14' fill='%23181002' text-anchor='middle'%3EAu%3C/text%3E%3C/svg%3E" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
   <title>黄金移动盯盘助手</title>
   <style>
     :root {
@@ -65,8 +67,8 @@
     }
     .brand-title { font-weight: 700; font-size: 14px; }
     .ver-tag {
-      font-size: 10px; color: var(--down); background: var(--down-bg);
-      padding: 1px 5px; border-radius: 4px; border: 1px solid rgba(39,194,129,0.3);
+      font-size: 10px; color: var(--gold); background: var(--gold-dim);
+      padding: 1px 5px; border-radius: 4px; border: 1px solid rgba(245,184,65,0.3);
     }
     .top-actions { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
     .mini-btn {
@@ -77,6 +79,7 @@
     }
     .mini-btn:active { opacity: 0.7; }
     .mini-btn.gold { border-color: rgba(245,184,65,0.45); color: var(--gold); background: var(--gold-dim); }
+    .mini-btn.active-pill { border-color: var(--gold); color: #161004; background: var(--gold); font-weight: 700; }
 
     .topbar-row2 {
       margin-top: 7px; padding-top: 6px;
@@ -111,7 +114,7 @@
     }
     .card-title { font-size: 13px; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .badge {
-      font-size: 10px; padding: 2px 6px; border-radius: 4px; font-weight: 600;
+      font-size: 10px; padding: 2px 6px; border-radius: 4px; font-weight: 600; white-space: nowrap;
     }
     .badge-gold { background: var(--gold-dim); color: var(--gold); border: 1px solid rgba(245,184,65,0.3); }
     .badge-up { background: var(--up-bg); color: var(--up); }
@@ -213,6 +216,83 @@
       text-align: center;
     }
 
+    /* Redesigned Clean Macro Focus Cards */
+    .focus-filter-bar {
+      display: flex; gap: 6px; margin-bottom: 10px;
+    }
+    .focus-card {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px;
+      margin-bottom: 10px;
+      position: relative;
+      overflow: hidden;
+    }
+    .focus-card::before {
+      content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
+      background: var(--info);
+    }
+    .focus-card.bear::before { background: var(--down); }
+    .focus-card.bull::before { background: var(--up); }
+    .focus-card.released::before { background: var(--gold); }
+
+    .fc-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      margin-bottom: 6px;
+    }
+    .fc-time {
+      font-size: 11px; font-weight: 700; color: var(--gold);
+      background: rgba(245, 184, 65, 0.1); padding: 2px 7px; border-radius: 4px;
+    }
+    .fc-title {
+      font-size: 14px; font-weight: 800; color: var(--text);
+      margin-bottom: 8px; line-height: 1.35;
+    }
+    .ind-table {
+      background: rgba(11, 15, 23, 0.65);
+      border: 1px solid rgba(36, 48, 71, 0.8);
+      border-radius: 8px;
+      padding: 6px 8px;
+      margin-bottom: 8px;
+    }
+    .ind-header, .ind-row {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr 0.85fr 0.85fr;
+      gap: 4px;
+      align-items: center;
+      font-size: 11.5px;
+    }
+    .ind-header {
+      color: var(--muted); font-size: 10.5px;
+      padding-bottom: 4px; margin-bottom: 4px;
+      border-bottom: 1px solid rgba(36, 48, 71, 0.7);
+    }
+    .ind-row {
+      padding: 3px 0;
+    }
+    .ind-row + .ind-row {
+      border-top: 1px dashed rgba(36, 48, 71, 0.5);
+    }
+    .fc-takeaway {
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 12px;
+      color: #cfd8e8;
+      line-height: 1.45;
+    }
+    .fc-live-strip {
+      margin-top: 7px;
+      padding: 6px 8px;
+      background: rgba(245, 184, 65, 0.09);
+      border-left: 2px solid var(--gold);
+      border-radius: 0 6px 6px 0;
+      font-size: 11.5px;
+      color: var(--text);
+      word-break: break-word;
+    }
+
     /* News Feed */
     .news-item {
       padding: 9px 0;
@@ -226,29 +306,6 @@
     }
     .news-time { font-size: 11px; color: var(--gold); font-weight: 700; margin-right: 6px; }
     .news-body { font-size: 13px; color: var(--text); word-break: break-word; }
-
-    /* Focus Macro Cards */
-    .focus-box {
-      background: var(--card-2); border: 1px solid var(--border);
-      border-left: 3px solid var(--gold);
-      border-radius: 8px; padding: 10px; margin-bottom: 8px;
-    }
-    .focus-box.bear { border-left-color: var(--down); }
-    .focus-box.pending { border-left-color: var(--info); }
-    .focus-box.released { border-left-color: var(--gold); }
-    .cal-strip {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
-      background: rgba(11, 15, 23, 0.65); border: 1px solid rgba(36,48,71,0.7);
-      border-radius: 6px; padding: 5px 7px; margin: 6px 0; text-align: center;
-      font-size: 11px;
-    }
-    .live-link-note {
-      margin-top: 6px; padding: 6px 8px;
-      background: rgba(245, 184, 65, 0.09);
-      border: 1px dashed rgba(245, 184, 65, 0.35);
-      border-radius: 6px; font-size: 11.5px; color: var(--text);
-      word-break: break-word;
-    }
 
     /* Key Level Ruler */
     .ruler-row {
@@ -335,7 +392,7 @@
     <div class="topbar-row1">
       <div class="brand">
         <div class="brand-icon">Au</div>
-        <div class="brand-title">黄金移动盯盘 <span class="ver-tag">v2.4 焦点联动</span></div>
+        <div class="brand-title">黄金移动盯盘 <span class="ver-tag">v2.5 可安装版</span></div>
       </div>
       <div class="top-actions">
         <select id="pollIntervalSelect" title="轮询频率">
@@ -348,7 +405,7 @@
         <button type="button" class="mini-btn gold" id="syncNowBtn">⟳ 同步</button>
         <button type="button" class="mini-btn" id="diagBtn">诊断</button>
         <button type="button" class="mini-btn" id="backupBtn">⇄ 备份</button>
-        <button type="button" class="mini-btn" id="hardReloadBtn">↻ 刷新</button>
+        <button type="button" class="mini-btn gold" id="installGuideBtn" style="display:none;">📲 安装App</button>
       </div>
     </div>
     <div class="topbar-row2">
@@ -511,7 +568,7 @@
       <div style="font-size:12px;color:var(--text);display:flex;flex-direction:column;gap:6px;">
         <div><strong>1. 严防破位接飞刀：</strong>金价已跌破 $3,656（¥790），800g 底仓已重，<strong>未先高抛绝不主动加仓</strong>。若已高抛前置档，接回价可顺势下移至 <strong>¥775–¥780</strong>（对应 $3,600 关口）。</div>
         <div><strong>2. 守住银行点差底线：</strong>银行积存金买卖价差约 2–4 元/克，单次预设做T价差不低于 <strong>20 元/克</strong>，避免无效磨损。</div>
-        <div><strong>3. 提前挂单抓脉冲：</strong>今晚工业产出、标普 PMI 及明后天欧/英/日央行决议瞬时滑点大，建议提前在银行 App 挂好高抛限价单。</div>
+        <div><strong>3. 提前挂单抓脉冲：</strong>明后天英/欧/日央行决议瞬时滑点大，建议提前在银行 App 挂好高抛限价单。</div>
       </div>
     </section>
 
@@ -550,21 +607,25 @@
 
   <!-- TAB 3: 快讯节点 -->
   <main class="tab-pane" id="tab-news">
-    <!-- Auto-Updating High-Risk Macro Focus Cards -->
+    <!-- Clean & Visual High-Risk Macro Focus Cards -->
     <section class="card">
       <div class="card-head">
         <div class="card-title">
-          📌 宏观高危焦点深度跟踪
+          📌 宏观高危焦点看板
           <span class="badge badge-gold" id="focusSyncBadge">自动联动中</span>
         </div>
         <div style="display:flex;gap:4px;">
-          <button type="button" class="mini-btn" id="syncFocusBtn">⟳ 同步焦点</button>
+          <button type="button" class="mini-btn" id="syncFocusBtn">⟳ 同步</button>
           <button type="button" class="mini-btn gold" id="addFocusBtn">+ 新增</button>
         </div>
       </div>
-      <div style="font-size:11px;color:var(--muted);margin-bottom:7px;">
-        已接入宏观日历公布值与 7×24 快讯关键词自动匹配，数据发布后自动回填最新动态。
+
+      <div class="focus-filter-bar" id="focusFilterBar">
+        <button type="button" class="mini-btn active-pill" data-ffilter="all">全部焦点</button>
+        <button type="button" class="mini-btn" data-ffilter="pending">待公布 ⏳</button>
+        <button type="button" class="mini-btn" data-ffilter="done">已公布 ✓</button>
       </div>
+
       <div id="macroFocusContainer"></div>
     </section>
 
@@ -581,7 +642,7 @@
         </div>
       </div>
       <div style="font-size:11px;color:var(--muted);margin-bottom:6px;display:flex;justify-content:space-between;">
-        <span>每20秒自动轮询 · 自动驱动上方焦点卡片</span>
+        <span>每20秒自动轮询 · 匹配关键词自动更新上方焦点</span>
         <span class="num" id="newsUpdateTime">--:--:--</span>
       </div>
       <div id="liveNewsContainer">
@@ -651,7 +712,7 @@
         <span class="badge badge-info">12/16 – 12/23</span>
       </div>
 
-      <div class="focus-box bear">
+      <div class="focus-card bear">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
           <strong>情景 A：弱势下探寻底</strong>
           <span class="badge badge-down">概率 45%</span>
@@ -664,7 +725,7 @@
         </div>
       </div>
 
-      <div class="focus-box">
+      <div class="focus-card released">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
           <strong>情景 B：破位箱体震荡修复</strong>
           <span class="badge badge-gold">概率 35%</span>
@@ -677,13 +738,13 @@
         </div>
       </div>
 
-      <div class="focus-box pending">
+      <div class="focus-card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
           <strong>情景 C：数据走弱强力反抽</strong>
           <span class="badge badge-info">概率 20%</span>
         </div>
         <div style="font-size:12px;color:var(--muted);margin-bottom:5px;">
-          标普 PMI 或下周 PCE 显著降温，美元回落，金价快速收复 $3,656 并上攻 <strong>$3,750–$3,800</strong>。
+          后续数据或下周 PCE 显著降温，美元回落，金价快速收复 $3,656 并上攻 <strong>$3,750–$3,800</strong>。
         </div>
         <div style="font-size:12px;color:var(--text);">
           <strong>800g 应对：</strong>按挂单依次触发前置档（¥810）与第 1 主档（¥820）分批高抛降本，保留剩余底仓博弈更高档位。
@@ -789,12 +850,16 @@
     </div>
     <input type="hidden" id="editFocusId" />
     <div class="form-row">
-      <label>节点时间与标题</label>
-      <input type="text" id="focusTitleInput" placeholder="如：12-17 21:15 欧洲央行利率决议" />
+      <label>发布时间标签（如：12-17 21:15 晚间）</label>
+      <input type="text" id="focusTimeInput" placeholder="12-17 21:15 晚间" />
     </div>
     <div class="form-row">
-      <label>自动追踪关键词（用逗号分隔，匹配快讯与日历自动更新）</label>
-      <input type="text" id="focusKeywordsInput" placeholder="如：欧洲央行,欧央行,拉加德,利率决议" />
+      <label>焦点事件主标题</label>
+      <input type="text" id="focusTitleInput" placeholder="如：欧洲央行 12月利率决议" />
+    </div>
+    <div class="form-row">
+      <label>自动追踪关键词（逗号分隔，自动匹配快讯与日历）</label>
+      <input type="text" id="focusKeywordsInput" placeholder="欧洲央行,欧央行,拉加德" />
     </div>
     <div class="form-row">
       <label>状态标签</label>
@@ -806,8 +871,12 @@
       </select>
     </div>
     <div class="form-row">
-      <label>策略背景与盘面解读</label>
-      <textarea rows="3" id="focusDescInput" placeholder="输入预期影响及对应策略..."></textarea>
+      <label>核心指标对比行（每行一条，格式：指标名 | 今值 | 预期 | 前值）</label>
+      <textarea rows="2" id="focusRowsInput" placeholder="利率决议 | 2.75% | 2.75% | 3.00%"></textarea>
+    </div>
+    <div class="form-row">
+      <label>一句话操盘影响</label>
+      <textarea rows="2" id="focusDescInput" placeholder="输入对该事件的操盘应对..."></textarea>
     </div>
     <button type="button" class="btn-primary" id="saveFocusBtn">保存焦点卡片</button>
   </div>
@@ -850,7 +919,8 @@
 (function() {
   'use strict';
 
-  const STORAGE_KEY = 'gold_mobile_pwa_state_v22';
+  const STORAGE_KEY = 'gold_mobile_pwa_state_v25';
+  const LEGACY_KEY = 'gold_mobile_pwa_state_v22';
   const OZ_TO_GRAM = 31.1034768;
 
   const BANK_SPREADS = {
@@ -864,48 +934,66 @@
   const DEFAULT_FOCUS_LIST = [
     {
       id: 'f_pmi',
-      title: '12-16 22:15 / 22:45 美国工业产出 & 12月标普PMI初值',
+      timeTag: '12-16 22:15 / 22:45',
+      title: '美国 11月工业产出 & 12月标普PMI初值',
       keywords: ['工业产出', '标普全球', 'PMI', '制造业PMI', '服务业PMI'],
       status: 'pending',
-      calData: null,
+      rows: [
+        { name: '11月工业产出月率', actual: '监测中', forecast: '0.1%', prev: '-0.3%' },
+        { name: '12月标普制造业PMI', actual: '监测中', forecast: '49.5', prev: '49.7' }
+      ],
       liveFeedNote: '',
-      desc: '今晚美盘两大关键指标（22:15 工业产出月率；22:45 标普全球制造业/服务业PMI初值）。若PMI走弱有望缓解跌势，若继续偏强则下探 $3,600 整数关。'
+      takeaway: '若PMI走弱有望缓解跌势并触发反抽；若继续偏强则下探 $3,600（¥778）整数关口。'
     },
     {
       id: 'f_retail',
-      title: '12-16 21:30 美国11月零售销售',
+      timeTag: '12-16 21:30 · 已公布',
+      title: '美国 11月零售销售数据',
       keywords: ['零售销售', '核心零售'],
       status: 'bear',
-      calData: { actual: '0.0% / 核心0.0%', forecast: '0.0% / 核心-0.1%', prev: '0.2% / 核心0.6%' },
+      rows: [
+        { name: '11月零售销售月率', actual: '0.0%', forecast: '0.0%', prev: '0.2%' },
+        { name: '核心零售销售月率', actual: '0.0% (偏强)', forecast: '-0.1%', prev: '0.6%' }
+      ],
       liveFeedNote: '',
-      desc: '消费未现硬着陆，叠加核心PPI粘性，伦敦金现急跌失守 $3,656 分水岭，短期严禁未高抛直接接飞刀。'
+      takeaway: '消费未现硬着陆，伦敦金现急跌失守 $3,656（¥790）分水岭，严禁未高抛直接接飞刀。'
     },
     {
       id: 'f_boe_ecb',
-      title: '12-17 (周四) 晚间 英国央行 & 欧洲央行利率决议',
+      timeTag: '12-17 (周四) 晚间',
+      title: '英国央行 & 欧洲央行利率决议',
       keywords: ['英国央行', '欧洲央行', '欧央行', '英央行', '拉加德', '贝利'],
       status: 'pending',
-      calData: null,
+      rows: [
+        { name: '欧洲央行主要再融资利率', actual: '待公布', forecast: '维持紧缩', prev: '--' },
+        { name: '英国央行基准利率决议', actual: '待公布', forecast: '偏鹰维稳', prev: '--' }
+      ],
       liveFeedNote: '',
-      desc: '若欧英央行维持偏鹰紧缩措辞，美元受撑将二次考验黄金 $3,600 整数关口支撑。'
+      takeaway: '若欧英央行维持偏鹰措辞，美元受撑将二次考验黄金 $3,600 支撑。'
     },
     {
       id: 'f_boj',
-      title: '12-18 (周五) 午间 日本央行利率决议',
+      timeTag: '12-18 (周五) 午间',
+      title: '日本央行利率决议',
       keywords: ['日本央行', '日央行', '植田和男'],
       status: 'pending',
-      calData: null,
+      rows: [
+        { name: '日本央行目标利率', actual: '待公布', forecast: '正常化升温', prev: '--' }
+      ],
       liveFeedNote: '',
-      desc: '政策正常化预期升温，若释放加息信号易引发全球无息资产短线抛压。'
+      takeaway: '若释放加息信号易引发全球无息资产短线抛压，避开决议瞬间追单。'
     },
     {
       id: 'f_pce',
-      title: '12-23 (周三) 21:30 美国11月核心PCE物价指数',
+      timeTag: '12-23 (周三) 21:30',
+      title: '美国 11月核心PCE物价指数',
       keywords: ['PCE', '个人消费支出'],
       status: 'pending',
-      calData: null,
+      rows: [
+        { name: '核心PCE物价指数年率', actual: '待公布', forecast: '核心通胀指标', prev: '--' }
+      ],
       liveFeedNote: '',
-      desc: '美联储最看重的通胀指标，决定节前黄金能否止跌反抽并触发前置档高抛。'
+      takeaway: '美联储最看重的通胀指标，决定节前黄金能否止跌反抽并触发前置档（¥810）高抛。'
     }
   ];
 
@@ -932,6 +1020,7 @@
     ],
     trades: [],
     macroFocus: JSON.parse(JSON.stringify(DEFAULT_FOCUS_LIST)),
+    focusFilter: 'all',
     newsFilterGoldOnly: true,
     sparkPoints: [799.0, 797.4, 796.1, 795.0, 794.2, 791.8, 788.5, 785.6, 784.5]
   };
@@ -945,29 +1034,18 @@
   let newsTimer = null;
   let isSyncingPrice = false;
   let isSyncingNews = false;
+  let deferredInstallPrompt = null;
   let diagLogs = {};
 
   function loadState() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_KEY);
       if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
       const parsed = JSON.parse(raw);
       const merged = Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_STATE)), parsed);
-      // Migrate macroFocus to ensure keywords & upcoming focus cards exist
-      if (Array.isArray(merged.macroFocus)) {
-        const existingIds = new Set(merged.macroFocus.map(function(x) { return x.id; }));
-        merged.macroFocus.forEach(function(item) {
-          const def = DEFAULT_FOCUS_LIST.find(function(d) { return d.id === item.id; });
-          if (def && (!item.keywords || !item.keywords.length)) {
-            item.keywords = def.keywords.slice();
-          }
-          if (!item.keywords) item.keywords = [item.title.slice(0, 6)];
-        });
-        DEFAULT_FOCUS_LIST.forEach(function(def) {
-          if (!existingIds.has(def.id)) {
-            merged.macroFocus.push(JSON.parse(JSON.stringify(def)));
-          }
-        });
+      // Ensure v2.5 structured focus format
+      if (!Array.isArray(merged.macroFocus) || !merged.macroFocus[0] || !Array.isArray(merged.macroFocus[0].rows)) {
+        merged.macroFocus = JSON.parse(JSON.stringify(DEFAULT_FOCUS_LIST));
       }
       return merged;
     } catch (e) {
@@ -990,15 +1068,21 @@
     return new Date().toTimeString().slice(0, 8);
   }
 
-  function cleanupLegacySW() {
+  // Register Static Pass-Through Service Worker for Native Installability
+  function registerStaticSW() {
     try {
-      if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.getRegistrations().then(function(regs) {
-          regs.forEach(function(r) { r.unregister().catch(function() {}); });
-        }).catch(function() {});
+      if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function() {});
       }
     } catch (e) {}
   }
+
+  window.addEventListener('beforeinstallprompt', function(e) {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    const btn = document.getElementById('installGuideBtn');
+    if (btn) btn.style.display = 'inline-flex';
+  });
 
   function fetchJsonp(url, callbackParam, timeoutMs) {
     const cbParam = callbackParam || 'cb';
@@ -1245,16 +1329,13 @@
     });
   }
 
-  // Pull Macro Calendar Actuals & Sync High-Risk Focus Cards
   async function syncMacroFocus(newsItems) {
     const focusBadge = document.getElementById('focusSyncBadge');
     let calEvents = [];
     try {
       const t0 = performance.now();
       const nowSec = Math.floor(Date.now() / 1000);
-      const startSec = nowSec - 86400;
-      const endSec = nowSec + 86400 * 7;
-      const calRes = await fetchJsonWithTimeout('https://api-one-wscn.awtmt.com/apiv1/finance/macrodatas?start=' + startSec + '&end=' + endSec, 5000);
+      const calRes = await fetchJsonWithTimeout('https://api-one-wscn.awtmt.com/apiv1/finance/macrodatas?start=' + (nowSec - 86400) + '&end=' + (nowSec + 86400 * 7), 5000);
       calEvents = (calRes && calRes.data && calRes.data.items) || [];
       diagLogs['宏观日历 · 公布值通道'] = { ok: true, ms: Math.round(performance.now() - t0), info: calEvents.length + '项指标' };
     } catch (e) {
@@ -1265,35 +1346,31 @@
     state.macroFocus.forEach(function(card) {
       const kws = Array.isArray(card.keywords) && card.keywords.length ? card.keywords : [card.title];
 
-      // 1. Match against Macro Calendar Actuals
+      // 1. Auto-update indicator rows from Macro Calendar
       if (calEvents.length > 0) {
         const matchedEvs = calEvents.filter(function(ev) {
           const title = (ev.country || '') + (ev.title || '');
-          const isTargetCountry = !ev.country || ['美国', '欧元区', '英国', '日本', '中国'].indexOf(ev.country) !== -1;
-          return isTargetCountry && kws.some(function(k) { return k && title.indexOf(k) !== -1; });
+          const isTarget = !ev.country || ['美国', '欧元区', '英国', '日本', '中国'].indexOf(ev.country) !== -1;
+          return isTarget && kws.some(function(k) { return k && title.indexOf(k) !== -1; });
         });
-        if (matchedEvs.length > 0) {
-          // Pick events that already have actual value if available
-          const releasedEvs = matchedEvs.filter(function(ev) { return ev.actual !== null && ev.actual !== undefined && String(ev.actual).trim() !== '' && String(ev.actual) !== '--'; });
-          if (releasedEvs.length > 0) {
-            const summaryActual = releasedEvs.slice(0, 2).map(function(ev) {
-              return (ev.title.length > 14 ? ev.title.slice(0, 14) : ev.title) + ':' + ev.actual + (ev.unit || '');
-            }).join(' | ');
-            const first = releasedEvs[0];
-            card.calData = {
-              actual: summaryActual,
-              forecast: (first.forecast !== null && first.forecast !== undefined && first.forecast !== '' ? first.forecast : '--') + (first.unit || ''),
-              prev: (first.previous !== null && first.previous !== undefined && first.previous !== '' ? first.previous : '--') + (first.unit || '')
+        const released = matchedEvs.filter(function(ev) {
+          return ev.actual !== null && ev.actual !== undefined && String(ev.actual).trim() !== '' && String(ev.actual) !== '--';
+        });
+        if (released.length > 0) {
+          card.rows = released.slice(0, 3).map(function(ev) {
+            return {
+              name: ev.title.length > 16 ? ev.title.slice(0, 16) : ev.title,
+              actual: String(ev.actual) + (ev.unit || ''),
+              forecast: (ev.forecast !== null && ev.forecast !== undefined && ev.forecast !== '' ? ev.forecast : '--') + (ev.unit || ''),
+              prev: (ev.previous !== null && ev.previous !== undefined && ev.previous !== '' ? ev.previous : '--') + (ev.unit || '')
             };
-            if (card.status === 'pending') {
-              card.status = 'released';
-            }
-            updatedAny = true;
-          }
+          });
+          if (card.status === 'pending') card.status = 'released';
+          updatedAny = true;
         }
       }
 
-      // 2. Match against 7x24 Real-time Telegraph Stream
+      // 2. Match against 7x24 Telegraph Stream
       if (Array.isArray(newsItems) && newsItems.length > 0) {
         const matchedNews = newsItems.find(function(it) {
           return kws.some(function(k) { return k && it.text.indexOf(k) !== -1; });
@@ -1301,7 +1378,7 @@
         if (matchedNews) {
           const d = new Date(matchedNews.ts);
           const tStr = isNaN(d.getTime()) ? nowTimeStr().slice(0, 5) : d.toTimeString().slice(0, 5);
-          const newNote = '[' + tStr + ' 快讯联动] ' + matchedNews.text;
+          const newNote = tStr + ' · ' + matchedNews.text;
           if (card.liveFeedNote !== newNote) {
             card.liveFeedNote = newNote;
             updatedAny = true;
@@ -1314,12 +1391,9 @@
       }
     });
 
-    if (updatedAny) {
-      saveState();
-    }
+    if (updatedAny) saveState();
     if (focusBadge) {
-      focusBadge.textContent = '已联动 · ' + nowTimeStr();
-      focusBadge.className = 'badge badge-gold';
+      focusBadge.textContent = '已同步 · ' + nowTimeStr();
     }
     renderMacroFocus();
   }
@@ -1541,35 +1615,54 @@
 
   function renderMacroFocus() {
     const box = document.getElementById('macroFocusContainer');
-    box.innerHTML = state.macroFocus.map(function(f) {
-      const cls = f.status === 'bear' ? 'bear' : (f.status === 'pending' ? 'pending' : 'released');
-      const bCls = f.status === 'bear' ? 'badge-down' : (f.status === 'pending' ? 'badge-info' : (f.status === 'bull' ? 'badge-up' : 'badge-gold'));
-      const bTxt = f.status === 'bear' ? '利空破位' : (f.status === 'pending' ? '待公布 · 监测中' : (f.status === 'bull' ? '利多支撑' : '已公布 · 实时同步'));
+    const filter = state.focusFilter || 'all';
+    const list = state.macroFocus.filter(function(f) {
+      if (filter === 'pending') return f.status === 'pending';
+      if (filter === 'done') return f.status !== 'pending';
+      return true;
+    });
 
-      let calHtml = '';
-      if (f.calData && f.calData.actual) {
-        calHtml = '<div class="cal-strip num">' +
-          '<div><span style="color:var(--muted);display:block;font-size:10px;">今值(实际)</span><strong class="c-gold">' + escapeHtml(f.calData.actual) + '</strong></div>' +
-          '<div><span style="color:var(--muted);display:block;font-size:10px;">预期</span><strong>' + escapeHtml(f.calData.forecast || '--') + '</strong></div>' +
-          '<div><span style="color:var(--muted);display:block;font-size:10px;">前值</span><strong>' + escapeHtml(f.calData.prev || '--') + '</strong></div>' +
+    if (!list.length) {
+      box.innerHTML = '<div style="text-align:center;padding:12px 0;color:var(--muted);font-size:12px;">当前筛选条件下暂无焦点卡片。</div>';
+      return;
+    }
+
+    box.innerHTML = list.map(function(f) {
+      const bCls = f.status === 'bear' ? 'badge-down' : (f.status === 'pending' ? 'badge-info' : (f.status === 'bull' ? 'badge-up' : 'badge-gold'));
+      const bTxt = f.status === 'bear' ? '利空黄金 ↓' : (f.status === 'pending' ? '待公布 ⏳' : (f.status === 'bull' ? '利多黄金 ↑' : '已公布 · 同步'));
+
+      let rowsHtml = '';
+      if (Array.isArray(f.rows) && f.rows.length > 0) {
+        rowsHtml = '<div class="ind-table">' +
+          '<div class="ind-header"><span>核心指标</span><span>今值(实际)</span><span>预期</span><span>前值</span></div>' +
+          f.rows.map(function(r) {
+            const isLiveVal = r.actual && r.actual !== '待公布' && r.actual !== '监测中';
+            return '<div class="ind-row">' +
+              '<span style="color:var(--text);font-weight:600;">' + escapeHtml(r.name) + '</span>' +
+              '<span class="num ' + (isLiveVal ? 'c-gold' : 'c-muted') + '" style="font-weight:700;">' + escapeHtml(r.actual) + '</span>' +
+              '<span class="num c-muted">' + escapeHtml(r.forecast) + '</span>' +
+              '<span class="num c-muted">' + escapeHtml(r.prev) + '</span>' +
+            '</div>';
+          }).join('') +
         '</div>';
       }
 
       let liveNoteHtml = '';
       if (f.liveFeedNote) {
-        liveNoteHtml = '<div class="live-link-note">' + escapeHtml(f.liveFeedNote) + '</div>';
+        liveNoteHtml = '<div class="fc-live-strip"><strong>⚡ 实时联动：</strong>' + escapeHtml(f.liveFeedNote) + '</div>';
       }
 
-      return '<div class="focus-box ' + cls + '">' +
-        '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;margin-bottom:5px;">' +
-          '<strong style="font-size:12.5px;">' + escapeHtml(f.title) + '</strong>' +
-          '<div style="display:flex;gap:4px;flex-shrink:0;">' +
+      return '<div class="focus-card ' + escapeHtml(f.status) + '">' +
+        '<div class="fc-top">' +
+          '<span class="fc-time num">' + escapeHtml(f.timeTag || '重点节点') + '</span>' +
+          '<div style="display:flex;align-items:center;gap:5px;">' +
             '<span class="badge ' + bCls + '">' + bTxt + '</span>' +
-            '<button type="button" class="mini-btn" data-edit-focus="' + escapeHtml(f.id) + '">✎ 录入</button>' +
+            '<button type="button" class="mini-btn" data-edit-focus="' + escapeHtml(f.id) + '">✎</button>' +
           '</div>' +
         '</div>' +
-        calHtml +
-        '<div style="font-size:12px;color:var(--muted);">' + escapeHtml(f.desc) + '</div>' +
+        '<div class="fc-title">' + escapeHtml(f.title) + '</div>' +
+        rowsHtml +
+        '<div class="fc-takeaway"><strong>💡 操盘影响：</strong>' + escapeHtml(f.takeaway || f.desc || '') + '</div>' +
         liveNoteHtml +
       '</div>';
     }).join('');
@@ -1650,6 +1743,15 @@
       e.target.classList.remove('open');
       return;
     }
+    const fFilterBtn = e.target.closest('[data-ffilter]');
+    if (fFilterBtn) {
+      state.focusFilter = fFilterBtn.getAttribute('data-ffilter');
+      document.querySelectorAll('[data-ffilter]').forEach(function(b) { b.classList.remove('active-pill'); });
+      fFilterBtn.classList.add('active-pill');
+      saveState();
+      renderMacroFocus();
+      return;
+    }
     const tierEl = e.target.closest('[data-tier-idx]');
     if (tierEl) {
       const idx = Number(tierEl.getAttribute('data-tier-idx'));
@@ -1677,12 +1779,16 @@
       const id = editFocusEl.getAttribute('data-edit-focus');
       const f = state.macroFocus.find(function(x) { return x.id === id; });
       if (f) {
-        document.getElementById('focusModalTitle').textContent = '快速录入 / 更新宏观焦点';
+        document.getElementById('focusModalTitle').textContent = '编辑宏观焦点卡片';
         document.getElementById('editFocusId').value = f.id;
-        document.getElementById('focusTitleInput').value = f.title;
+        document.getElementById('focusTimeInput').value = f.timeTag || '';
+        document.getElementById('focusTitleInput').value = f.title || '';
         document.getElementById('focusKeywordsInput').value = (f.keywords || []).join(',');
-        document.getElementById('focusStatusInput').value = f.status;
-        document.getElementById('focusDescInput').value = f.desc;
+        document.getElementById('focusStatusInput').value = f.status || 'pending';
+        document.getElementById('focusRowsInput').value = (f.rows || []).map(function(r) {
+          return [r.name, r.actual, r.forecast, r.prev].join(' | ');
+        }).join('\n');
+        document.getElementById('focusDescInput').value = f.takeaway || '';
         openModal('focusModal');
       }
     }
@@ -1707,6 +1813,16 @@
         updateUnreadBadge();
       }
     });
+  });
+
+  document.getElementById('installGuideBtn').addEventListener('click', function() {
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      deferredInstallPrompt.userChoice.then(function() {
+        deferredInstallPrompt = null;
+        document.getElementById('installGuideBtn').style.display = 'none';
+      });
+    }
   });
 
   document.getElementById('bankSelect').value = state.bank;
@@ -1822,28 +1938,43 @@
   document.getElementById('refreshNewsBtn').addEventListener('click', function() { syncNews(true); });
 
   document.getElementById('addFocusBtn').addEventListener('click', function() {
-    document.getElementById('focusModalTitle').textContent = '新增自动追踪宏观焦点';
+    document.getElementById('focusModalTitle').textContent = '新增宏观焦点卡片';
     document.getElementById('editFocusId').value = '';
+    document.getElementById('focusTimeInput').value = '';
     document.getElementById('focusTitleInput').value = '';
     document.getElementById('focusKeywordsInput').value = '';
     document.getElementById('focusStatusInput').value = 'pending';
+    document.getElementById('focusRowsInput').value = '';
     document.getElementById('focusDescInput').value = '';
     openModal('focusModal');
   });
 
   document.getElementById('saveFocusBtn').addEventListener('click', function() {
     const id = document.getElementById('editFocusId').value;
+    const timeTag = document.getElementById('focusTimeInput').value.trim() || '重点节点';
     const title = document.getElementById('focusTitleInput').value.trim();
     const kwRaw = document.getElementById('focusKeywordsInput').value.trim();
     const kws = kwRaw ? kwRaw.split(/[,，]/).map(function(s) { return s.trim(); }).filter(Boolean) : [title.slice(0, 6)];
     const status = document.getElementById('focusStatusInput').value;
-    const desc = document.getElementById('focusDescInput').value.trim();
+    const rowsRaw = document.getElementById('focusRowsInput').value.trim();
+    const rows = rowsRaw ? rowsRaw.split('\n').map(function(line) {
+      const parts = line.split('|').map(function(p) { return p.trim(); });
+      return { name: parts[0] || '指标', actual: parts[1] || '待公布', forecast: parts[2] || '--', prev: parts[3] || '--' };
+    }) : [];
+    const takeaway = document.getElementById('focusDescInput').value.trim();
     if (!title) return;
+
     if (id) {
       const f = state.macroFocus.find(function(x) { return x.id === id; });
-      if (f) { f.title = title; f.keywords = kws; f.status = status; f.desc = desc; }
+      if (f) {
+        f.timeTag = timeTag; f.title = title; f.keywords = kws;
+        f.status = status; f.rows = rows; f.takeaway = takeaway;
+      }
     } else {
-      state.macroFocus.unshift({ id: 'f_' + Date.now(), title: title, keywords: kws, status: status, calData: null, liveFeedNote: '', desc: desc });
+      state.macroFocus.unshift({
+        id: 'f_' + Date.now(), timeTag: timeTag, title: title,
+        keywords: kws, status: status, rows: rows, liveFeedNote: '', takeaway: takeaway
+      });
     }
     saveState();
     syncMacroFocus(cachedNewsItems);
@@ -1903,12 +2034,6 @@
     }
   });
 
-  document.getElementById('hardReloadBtn').addEventListener('click', function() {
-    cleanupLegacySW();
-    const base = location.href.split('?')[0].split('#')[0];
-    location.replace(base + '?v=' + Date.now());
-  });
-
   function restartTimers() {
     if (priceTimer) clearInterval(priceTimer);
     if (newsTimer) clearInterval(newsTimer);
@@ -1926,7 +2051,7 @@
   });
 
   // Boot
-  cleanupLegacySW();
+  registerStaticSW();
   renderAll();
   restartTimers();
   setTimeout(function() { syncPrices(true); }, 150);
