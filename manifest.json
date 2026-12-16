@@ -1,0 +1,19 @@
+{
+  "name": "黄金移动盯盘助手",
+  "short_name": "黄金盯盘",
+  "description": "伦敦金现与国内银行积存金24H实时盯盘及倒T策略助手",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b0f17",
+  "theme_color": "#0b0f17",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
