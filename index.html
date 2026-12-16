@@ -310,4 +310,1446 @@
     }
     .diag-item {
       background: var(--card-2); border: 1px solid var(--border); border-radius: 8px;
-      padding: 8px 10px; margin-bottom: 7px; font-size: 1
+      padding: 8px 10px; margin-bottom: 7px; font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- Sticky Top Bar -->
+  <header class="topbar">
+    <div class="topbar-row1">
+      <div class="brand">
+        <div class="brand-icon">Au</div>
+        <div class="brand-title">黄金移动盯盘 <span class="ver-tag">v2.3 稳健版</span></div>
+      </div>
+      <div class="top-actions">
+        <select id="pollIntervalSelect" title="轮询频率">
+          <option value="5000">5秒</option>
+          <option value="10000" selected>10秒</option>
+          <option value="15000">15秒</option>
+          <option value="30000">30秒</option>
+          <option value="0">暂停</option>
+        </select>
+        <button type="button" class="mini-btn gold" id="syncNowBtn">⟳ 同步</button>
+        <button type="button" class="mini-btn" id="diagBtn">诊断</button>
+        <button type="button" class="mini-btn" id="backupBtn">⇄ 备份</button>
+        <button type="button" class="mini-btn" id="hardReloadBtn">↻ 刷新</button>
+      </div>
+    </div>
+    <div class="topbar-row2">
+      <div>
+        <span class="status-dot" id="liveDot"></span>
+        <span id="syncStatusText">界面就绪，正在同步实时行情...</span>
+      </div>
+      <div class="mini-ticker num" id="miniHeaderTicker">
+        <span id="miniCnPrice">¥784.50</span>
+        <span style="color:var(--border)">|</span>
+        <span id="miniXauPrice">$3,628.5</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- TAB 1: 盯盘 -->
+  <main class="tab-pane active" id="tab-market">
+    <div class="alert-banner" id="marketAlertBanner">
+      <span style="font-size:16px;">⚠️</span>
+      <div id="marketAlertText">
+        <strong>破位警戒：</strong>今晚美国11月核心零售销售录得 0.0%（高于预期 -0.1%），伦敦金现已跌破 <strong>$3,656（国内约 ¥790）</strong> 分水岭。严禁未高抛直接接飞刀，观察下方 $3,600（¥778）支撑。
+      </div>
+    </div>
+
+    <!-- Domestic Bank Gold Card -->
+    <section class="card">
+      <div class="card-head">
+        <div class="card-title">
+          国内银行实时金价 <span class="badge badge-gold">24H联动</span>
+        </div>
+        <div style="display:flex;gap:5px;align-items:center;">
+          <select id="bankSelect">
+            <option value="icbc">工商银行积存金</option>
+            <option value="ccb">建设银行易存金</option>
+            <option value="abc">农业银行存金通</option>
+            <option value="boc">中国银行积存金</option>
+            <option value="cmb">招商银行黄金</option>
+          </select>
+          <button type="button" class="mini-btn gold" id="openCalibrateBtn">校准银行价</button>
+        </div>
+      </div>
+
+      <div class="price-main-row">
+        <div>
+          <span style="font-size:13px;color:var(--muted);">¥</span>
+          <span class="price-big num" id="cnRefPrice">784.50</span>
+          <span style="font-size:12px;color:var(--muted);">/克</span>
+        </div>
+        <div class="price-change num c-down" id="cnChangeText">-14.50 (-1.81%)</div>
+      </div>
+
+      <div class="sub-grid-2">
+        <div class="sub-box">
+          <div class="sub-label">银行实时买入 / 积存价</div>
+          <div class="sub-val num c-up" id="bankBuyPrice">¥786.10</div>
+        </div>
+        <div class="sub-box">
+          <div class="sub-label">银行实时卖出 / 赎回价</div>
+          <div class="sub-val num c-down" id="bankSellPrice">¥782.90</div>
+        </div>
+      </div>
+
+      <div class="meta-strip num">
+        <span id="fxMeta">USD/CNH: 6.7010</span>
+        <span id="sgeMeta">沪金Au99.99: ¥785.20</span>
+        <span id="premiumMeta">校准溢价: +¥2.80/g</span>
+      </div>
+    </section>
+
+    <!-- London Spot Gold Card -->
+    <section class="card">
+      <div class="card-head">
+        <div class="card-title">
+          伦敦金现 (XAU/USD)
+          <span class="badge badge-info" id="xauSourceBadge">基准快照</span>
+        </div>
+        <select id="xauSourcePref">
+          <option value="auto">自动优选源</option>
+          <option value="eastmoney">东方财富直连</option>
+          <option value="swissquote">Swissquote</option>
+          <option value="goldapi">Gold-API</option>
+          <option value="goldprice">Goldprice.org</option>
+        </select>
+      </div>
+
+      <div class="price-main-row">
+        <div>
+          <span style="font-size:13px;color:var(--muted);">$</span>
+          <span class="price-big num" id="xauPrice">3,628.50</span>
+          <span style="font-size:12px;color:var(--muted);">/oz</span>
+        </div>
+        <div class="price-change num c-down" id="xauChangeText">-64.20 (-1.74%)</div>
+      </div>
+
+      <div class="meta-strip">
+        <span id="xauKeyStatus" class="c-down">● 已跌破 $3,656 短期多空分水岭</span>
+        <span class="num" id="xauUpdateTime">--:--:--</span>
+      </div>
+    </section>
+
+    <!-- 800g Holdings & Recovery Card -->
+    <section class="card">
+      <div class="card-head">
+        <div class="card-title">800g 积存金持仓与回本进度</div>
+        <button type="button" class="mini-btn" id="editHoldingBtn">✎ 编辑持仓</button>
+      </div>
+
+      <div class="sub-grid-2">
+        <div class="sub-box">
+          <div class="sub-label">原始持仓均价 / 摊薄后均价</div>
+          <div class="sub-val num">
+            <span id="origAvgText">¥935.00</span>
+            <span style="color:var(--muted);font-size:11px;"> → </span>
+            <span class="c-gold" id="dilutedAvgText">¥935.00</span>
+          </div>
+        </div>
+        <div class="sub-box">
+          <div class="sub-label">当前浮动盈亏（含做T净利）</div>
+          <div class="sub-val num c-down" id="floatPnlText">-¥120,400</div>
+        </div>
+      </div>
+
+      <div class="sub-grid-2">
+        <div class="sub-box">
+          <div class="sub-label">持仓总克重 / 初始总本金</div>
+          <div class="sub-val num" id="weightCostText">800g / ¥748,000</div>
+        </div>
+        <div class="sub-box">
+          <div class="sub-label">当前估算市值 / 距回本差价</div>
+          <div class="sub-val num" id="mktValGapText">¥627,600 / -¥150.50</div>
+        </div>
+      </div>
+
+      <div style="margin-top:9px;display:flex;justify-content:space-between;font-size:11px;color:var(--muted);">
+        <span>回本进度（当前价 ÷ 摊薄均价）</span>
+        <span class="num c-gold" id="recoveryPctText">83.90%</span>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-bar" id="recoveryBar" style="width:83.9%;"></div>
+      </div>
+    </section>
+
+    <!-- Intraday Sparkline -->
+    <section class="card">
+      <div class="card-head">
+        <div class="card-title">实时同步走势轨迹 (RMB/g)</div>
+        <span class="num" style="font-size:11px;color:var(--muted);" id="tickCountText">记录 0 个同步点</span>
+      </div>
+      <canvas id="sparkCanvas" class="spark" width="480" height="110"></canvas>
+    </section>
+  </main>
+
+  <!-- TAB 2: 倒T策略 -->
+  <main class="tab-pane" id="tab-strategy">
+    <section class="card">
+      <div class="card-head">
+        <div class="card-title">🛡️ 今明两晚执行纪律（破位应对）</div>
+        <span class="badge badge-warn">严防接飞刀</span>
+      </div>
+      <div style="font-size:12px;color:var(--text);display:flex;flex-direction:column;gap:6px;">
+        <div><strong>1. 严防破位接飞刀：</strong>金价已跌破 $3,656（¥790），800g 底仓已重，<strong>未先高抛绝不主动加仓</strong>。若已高抛前置档，接回价可顺势下移至 <strong>¥775–¥780</strong>（对应 $3,600 关口）。</div>
+        <div><strong>2. 守住银行点差底线：</strong>银行积存金买卖价差约 2–4 元/克，单次预设做T价差不低于 <strong>20 元/克</strong>，避免无效磨损。</div>
+        <div><strong>3. 提前挂单抓脉冲：</strong>今晚 22:15 工业产出、22:45 标普 PMI 及明后天欧/英/日央行决议瞬时滑点大，建议提前在银行 App 挂好高抛限价单。</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div class="card-title">5档分批倒T高抛低吸策略</div>
+        <span style="font-size:11px;color:var(--muted);">点击档位可微调</span>
+      </div>
+      <div id="tierListContainer"></div>
+    </section>
+
+    <!-- T-Trade Ledger -->
+    <section class="card">
+      <div class="card-head">
+        <div class="card-title">倒T记账与摊薄均价计算器</div>
+        <span class="badge badge-gold num" id="totalTProfitBadge">累计净赚 ¥0</span>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:8px;">
+        <div>
+          <div class="sub-label" style="margin-bottom:3px;">卖出价(¥/g)</div>
+          <input type="number" step="0.01" id="tSellInput" placeholder="如 810" style="width:100%;" />
+        </div>
+        <div>
+          <div class="sub-label" style="margin-bottom:3px;">接回价(¥/g)</div>
+          <input type="number" step="0.01" id="tBuyInput" placeholder="如 780" style="width:100%;" />
+        </div>
+        <div>
+          <div class="sub-label" style="margin-bottom:3px;">克重(g)</div>
+          <input type="number" step="1" id="tGramsInput" placeholder="如 80" style="width:100%;" />
+        </div>
+      </div>
+      <button type="button" class="btn-primary" id="addTradeBtn" style="padding:8px;font-size:13px;">+ 记一笔倒T收益并摊薄成本</button>
+      <div id="tradeHistoryList" style="margin-top:10px;font-size:12px;"></div>
+    </section>
+  </main>
+
+  <!-- TAB 3: 快讯节点 -->
+  <main class="tab-pane" id="tab-news">
+    <section class="card">
+      <div class="card-head">
+        <div class="card-title">
+          7×24 实时财经快讯
+          <span class="badge badge-info" id="newsSourceBadge">准备中</span>
+        </div>
+        <div style="display:flex;gap:5px;">
+          <button type="button" class="mini-btn gold" id="newsFilterBtn">仅看黄金·宏观</button>
+          <button type="button" class="mini-btn" id="refreshNewsBtn">⟳ 刷新</button>
+        </div>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:6px;display:flex;justify-content:space-between;">
+        <span>每20秒自动轮询 · 切回App自动刷新</span>
+        <span class="num" id="newsUpdateTime">--:--:--</span>
+      </div>
+      <div id="liveNewsContainer">
+        <div style="padding:14px 0;text-align:center;color:var(--muted);font-size:12px;">正在直连华尔街见闻 / 东方财富 7×24 直播源...</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div class="card-title">📌 宏观高危焦点深度跟踪</div>
+        <button type="button" class="mini-btn gold" id="addFocusBtn">+ 新增焦点</button>
+      </div>
+      <div id="macroFocusContainer"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div class="card-title">🗓️ 未来重要新闻节点日历</div>
+        <span class="badge badge-gold">重点盯防</span>
+      </div>
+      <div style="font-size:12px;display:flex;flex-direction:column;gap:8px;">
+        <div class="sub-box">
+          <div style="display:flex;justify-content:space-between;">
+            <strong class="c-gold">12-17 (周四) 晚间</strong>
+            <span class="badge badge-warn">高波动</span>
+          </div>
+          <div style="margin-top:3px;"><strong>英国央行 &amp; 欧洲央行利率决议</strong> — 若维持鹰派紧缩措辞，美元受撑将二次考验黄金 $3,600 支撑。</div>
+        </div>
+        <div class="sub-box">
+          <div style="display:flex;justify-content:space-between;">
+            <strong class="c-gold">12-18 (周五) 午间</strong>
+            <span class="badge badge-warn">高波动</span>
+          </div>
+          <div style="margin-top:3px;"><strong>日本央行利率决议</strong> — 政策正常化预期升温，若释放加息信号易引发全球无息资产短线抛压。</div>
+        </div>
+        <div class="sub-box">
+          <div style="display:flex;justify-content:space-between;">
+            <strong class="c-gold">12-21 (周一) 09:15</strong>
+            <span class="badge badge-info">国内汇率</span>
+          </div>
+          <div style="margin-top:3px;"><strong>中国 12 月 LPR 报价</strong> — 影响离岸/在岸人民币汇率及国内银行积存金折算溢价。</div>
+        </div>
+        <div class="sub-box">
+          <div style="display:flex;justify-content:space-between;">
+            <strong class="c-gold">12-23 (周三) 21:30</strong>
+            <span class="badge badge-up">核弹级</span>
+          </div>
+          <div style="margin-top:3px;"><strong>美国 11 月核心 PCE 物价指数</strong> — 美联储最看重的通胀指标，决定节前黄金能否止跌反抽。</div>
+        </div>
+        <div class="sub-box">
+          <div style="display:flex;justify-content:space-between;">
+            <strong class="c-gold">2027-01-27 凌晨</strong>
+            <span class="badge badge-up">核弹级</span>
+          </div>
+          <div style="margin-top:3px;"><strong>美联储 FOMC 议息会议决议</strong> — 利率点阵图与后续加息路径定调。</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- TAB 4: 7天推演 -->
+  <main class="tab-pane" id="tab-forecast">
+    <section class="card">
+      <div class="card-head">
+        <div class="card-title">📏 伦敦金现关键点位实时位置标尺</div>
+        <span class="num c-gold" style="font-size:12px;" id="rulerLiveTag">当前 $3,628.50</span>
+      </div>
+      <div id="keyLevelsContainer"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div class="card-title">🔮 未来 7 天三情景推演与 800g 应对</div>
+        <span class="badge badge-info">12/16 – 12/23</span>
+      </div>
+
+      <div class="focus-box bear">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+          <strong>情景 A：弱势下探寻底</strong>
+          <span class="badge badge-down">概率 45%</span>
+        </div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:5px;">
+          核心零售未爆冷 + 明后天欧/英/日央行偏鹰，金价失守 $3,656 后惯性测试 <strong>$3,600（¥778）</strong> 甚至 <strong>$3,558（¥769）</strong>。
+        </div>
+        <div style="font-size:12px;color:var(--text);">
+          <strong>800g 应对：</strong>底仓不动，严禁未高抛直接抄底加仓；若前期已在高位卖出前置档，低接目标同步下移至 <strong>¥775–¥780</strong>。
+        </div>
+      </div>
+
+      <div class="focus-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+          <strong>情景 B：破位箱体震荡修复</strong>
+          <span class="badge badge-gold">概率 35%</span>
+        </div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:5px;">
+          在 $3,600 整数关口获得买盘支撑，未来一周在 <strong>$3,600–$3,700（¥778–¥799）</strong> 区间反复拉锯，等待 12/23 核心 PCE 指引。
+        </div>
+        <div style="font-size:12px;color:var(--text);">
+          <strong>800g 应对：</strong>保持耐心，不在箱体下沿折腾；等待脉冲反抽至 <strong>$3,735+（¥808–¥812）</strong> 再执行前置档轻仓高抛。
+        </div>
+      </div>
+
+      <div class="focus-box pending">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+          <strong>情景 C：数据走弱强力反抽</strong>
+          <span class="badge badge-info">概率 20%</span>
+        </div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:5px;">
+          晚间标普 PMI 或下周 PCE 显著降温，美元回落，金价快速收复 $3,656 并上攻 <strong>$3,750–$3,800</strong>。
+        </div>
+        <div style="font-size:12px;color:var(--text);">
+          <strong>800g 应对：</strong>按挂单依次触发前置档（¥810）与第 1 主档（¥820）分批高抛降本，保留剩余底仓博弈更高档位。
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom Tab Bar -->
+  <nav class="bottom-nav">
+    <div class="bottom-nav-inner">
+      <button type="button" class="nav-btn active" data-tab="market">
+        <span class="nav-ico">📈</span>
+        <span>盯盘</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="strategy">
+        <span class="nav-ico">⚖️</span>
+        <span>倒T策略</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="news">
+        <span class="nav-ico">⚡</span>
+        <span>快讯节点</span>
+        <span class="unread-badge" id="newsUnreadBadge">0</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="forecast">
+        <span class="nav-ico">🧭</span>
+        <span>7天推演</span>
+      </button>
+    </div>
+  </nav>
+</div>
+
+<!-- Modal: Calibrate Bank Price -->
+<div class="modal-mask" id="calibrateModal">
+  <div class="modal-sheet">
+    <div class="card-head">
+      <div class="card-title">🎯 一键对齐手机银行 App 实时报价</div>
+      <button type="button" class="mini-btn" data-close="calibrateModal">关闭</button>
+    </div>
+    <p style="font-size:12px;color:var(--muted);margin-top:0;">
+      输入你手机银行 App 当前显示的积存金参考价/买入价，系统将自动反推并锁定国内溢价点差，后续每 10 秒紧跟伦敦金现与汇率实时跳动。
+    </p>
+    <div class="form-row">
+      <label>当前手机银行 App 实时报价 (元/克)</label>
+      <input type="number" step="0.01" id="calibInputPrice" placeholder="例如 784.50" />
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button type="button" class="btn-primary" id="saveCalibBtn">确认校准并锁定联动</button>
+      <button type="button" class="btn-secondary" id="resetCalibBtn">重置默认</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Edit Holdings -->
+<div class="modal-mask" id="holdingModal">
+  <div class="modal-sheet">
+    <div class="card-head">
+      <div class="card-title">💼 编辑积存金持仓参数</div>
+      <button type="button" class="mini-btn" data-close="holdingModal">关闭</button>
+    </div>
+    <div class="form-row">
+      <label>持仓总克重 (g)</label>
+      <input type="number" step="0.01" id="editGrams" />
+    </div>
+    <div class="form-row">
+      <label>初始总成本 (元)</label>
+      <input type="number" step="0.01" id="editTotalCost" />
+    </div>
+    <button type="button" class="btn-primary" id="saveHoldingBtn">保存持仓数据</button>
+  </div>
+</div>
+
+<!-- Modal: Edit Tier -->
+<div class="modal-mask" id="tierModal">
+  <div class="modal-sheet">
+    <div class="card-head">
+      <div class="card-title" id="tierModalTitle">微调倒T档位参数</div>
+      <button type="button" class="mini-btn" data-close="tierModal">关闭</button>
+    </div>
+    <input type="hidden" id="editTierIndex" />
+    <div class="form-row">
+      <label>高抛目标价 (元/克)</label>
+      <input type="number" step="0.5" id="editTierSell" />
+    </div>
+    <div class="form-row">
+      <label>低接目标价 (元/克)</label>
+      <input type="number" step="0.5" id="editTierBuy" />
+    </div>
+    <div class="form-row">
+      <label>建议操作克重描述</label>
+      <input type="text" id="editTierGrams" />
+    </div>
+    <button type="button" class="btn-primary" id="saveTierBtn">保存该档位设置</button>
+  </div>
+</div>
+
+<!-- Modal: Edit/Add Macro Focus -->
+<div class="modal-mask" id="focusModal">
+  <div class="modal-sheet">
+    <div class="card-head">
+      <div class="card-title" id="focusModalTitle">快速录入 / 更新宏观焦点</div>
+      <button type="button" class="mini-btn" data-close="focusModal">关闭</button>
+    </div>
+    <input type="hidden" id="editFocusId" />
+    <div class="form-row">
+      <label>节点时间与标题</label>
+      <input type="text" id="focusTitleInput" placeholder="如：12-16 22:45 美国12月标普PMI初值" />
+    </div>
+    <div class="form-row">
+      <label>状态标签</label>
+      <select id="focusStatusInput">
+        <option value="bear">已公布 · 利空黄金</option>
+        <option value="bull">已公布 · 利多黄金</option>
+        <option value="pending">待公布 · 重点关注</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <label>实际公布值 / 预期对比与盘面解读</label>
+      <textarea rows="4" id="focusDescInput" placeholder="输入最新公布数据及对黄金的影响..."></textarea>
+    </div>
+    <button type="button" class="btn-primary" id="saveFocusBtn">保存焦点卡片</button>
+  </div>
+</div>
+
+<!-- Modal: Diagnostics -->
+<div class="modal-mask" id="diagModal">
+  <div class="modal-sheet">
+    <div class="card-head">
+      <div class="card-title">🩺 多源实时通道连通诊断</div>
+      <button type="button" class="mini-btn" data-close="diagModal">关闭</button>
+    </div>
+    <div id="diagListContainer"></div>
+    <button type="button" class="btn-primary" id="runDiagNowBtn" style="margin-top:6px;">立即全通道测速</button>
+  </div>
+</div>
+
+<!-- Modal: Backup & Sync -->
+<div class="modal-mask" id="backupModal">
+  <div class="modal-sheet">
+    <div class="card-head">
+      <div class="card-title">⇄ 跨设备数据备份与迁移</div>
+      <button type="button" class="mini-btn" data-close="backupModal">关闭</button>
+    </div>
+    <p style="font-size:12px;color:var(--muted);margin-top:0;">
+      用于在电脑与 Vivo X90 Pro+ 之间同步你的 800g 持仓、银行校准点差、5档策略及倒T记账记录。
+    </p>
+    <div class="form-row">
+      <label>备份数据 JSON（点击下方按钮导出后复制）</label>
+      <textarea rows="4" id="backupTextarea" placeholder="点击“生成并复制当前配置”..."></textarea>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button type="button" class="btn-primary" id="exportBackupBtn">生成并复制配置</button>
+      <button type="button" class="btn-secondary" id="importBackupBtn">导入并覆盖</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  const STORAGE_KEY = 'gold_mobile_pwa_state_v22';
+  const OZ_TO_GRAM = 31.1034768;
+
+  const BANK_SPREADS = {
+    icbc: { name: '工商银行', halfSpread: 1.60 },
+    ccb:  { name: '建设银行', halfSpread: 1.50 },
+    abc:  { name: '农业银行', halfSpread: 1.70 },
+    boc:  { name: '中国银行', halfSpread: 1.65 },
+    cmb:  { name: '招商银行', halfSpread: 1.80 }
+  };
+
+  const DEFAULT_STATE = {
+    bank: 'icbc',
+    xauSourcePref: 'auto',
+    pollInterval: 10000,
+    xauPrice: 3628.50,
+    xauPrevClose: 3692.70,
+    usdcnh: 6.7010,
+    sgePrice: 785.20,
+    domesticPremium: 2.80,
+    cnPrevClose: 799.00,
+    holdings: {
+      grams: 800,
+      totalCost: 748000
+    },
+    tiers: [
+      { id: 't0', name: '前置档 · 轻仓快T', sell: 810, buy: 785, grams: '50-100g', note: '对应外盘 $3,735-$3,755 第一强阻；若先卖后跌破位，接回价下移至 ¥775-¥780', isFront: true },
+      { id: 't1', name: '第 1 档 · 主力防守', sell: 820, buy: 785, grams: '150g', note: '对应外盘 $3,795-$3,800 关键突破位；强反抽确认后执行', isFront: false },
+      { id: 't2', name: '第 2 档 · 波段减压', sell: 840, buy: 805, grams: '200g', note: '对应外盘 $3,890 附近阻力区', isFront: false },
+      { id: 't3', name: '第 3 档 · 中枢回血', sell: 855, buy: 820, grams: '200g', note: '趋势修复确立后的中枢减仓档', isFront: false },
+      { id: 't4', name: '第 4 档 · 趋势解套', sell: 875, buy: 840, grams: '200g', note: '接近持仓成本区大幅降仓锁定回本', isFront: false }
+    ],
+    trades: [],
+    macroFocus: [
+      {
+        id: 'f_retail',
+        title: '12-16 21:30 美国11月零售销售（已公布）',
+        status: 'bear',
+        desc: '11月零售销售月率录得 0.0%（预期 0.0%，前值 0.2%）；核心零售月率录得 0.0%（高于预期 -0.1%，前值 0.6%）。消费未现硬着陆，叠加核心PPI粘性，伦敦金现急跌失守 $3,656 分水岭。'
+      },
+      {
+        id: 'f_pmi',
+        title: '12-16 22:15 / 22:45 美国工业产出 & 12月标普PMI初值',
+        status: 'pending',
+        desc: '今晚美盘余下两大关键指标（22:15 工业产出月率；22:45 标普全球制造业/服务业PMI初值）。若PMI走弱有望缓解跌势，若继续偏强则下探 $3,600 整数关。'
+      },
+      {
+        id: 'f_ppi',
+        title: '12-15 21:30 美国11月PPI深度复盘（已落地）',
+        status: 'bear',
+        desc: '名义PPI同比 5.7%（低于预期），核心PPI同比 4.9%，但核心PPI环比 +0.4% 走高强化通胀粘性，导致金价反弹至 $3,700 上方即遭抛压。'
+      }
+    ],
+    newsFilterGoldOnly: true,
+    sparkPoints: [799.0, 797.4, 796.1, 795.0, 794.2, 791.8, 788.5, 785.6, 784.5]
+  };
+
+  let state = loadState();
+  let activeTab = 'market';
+  let unreadNewsCount = 0;
+  let seenNewsIds = new Set();
+  let cachedNewsItems = [];
+  let priceTimer = null;
+  let newsTimer = null;
+  let isSyncingPrice = false;
+  let isSyncingNews = false;
+  let diagLogs = {};
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      const parsed = JSON.parse(raw);
+      return Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_STATE)), parsed);
+    } catch (e) {
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {}
+  }
+
+  function fmt(num, dec) {
+    const d = typeof dec === 'number' ? dec : 2;
+    return Number(num).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  }
+
+  function nowTimeStr() {
+    return new Date().toTimeString().slice(0, 8);
+  }
+
+  function cleanupLegacySW() {
+    try {
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations().then(function(regs) {
+          regs.forEach(function(r) { r.unregister().catch(function() {}); });
+        }).catch(function() {});
+      }
+    } catch (e) {}
+  }
+
+  function fetchJsonp(url, callbackParam, timeoutMs) {
+    const cbParam = callbackParam || 'cb';
+    const ms = timeoutMs || 5000;
+    return new Promise(function(resolve, reject) {
+      const cbName = '__jp_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
+      const script = document.createElement('script');
+      let finished = false;
+
+      function cleanup() {
+        clearTimeout(timer);
+        try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+        if (script.parentNode) script.parentNode.removeChild(script);
+      }
+
+      const timer = setTimeout(function() {
+        if (finished) return;
+        finished = true;
+        cleanup();
+        reject(new Error('JSONP 超时'));
+      }, ms);
+
+      window[cbName] = function(data) {
+        if (finished) return;
+        finished = true;
+        cleanup();
+        resolve(data);
+      };
+
+      const sep = url.indexOf('?') !== -1 ? '&' : '?';
+      script.src = url + sep + cbParam + '=' + cbName + '&_t=' + Date.now();
+      script.referrerPolicy = 'no-referrer';
+      script.onerror = function() {
+        if (finished) return;
+        finished = true;
+        cleanup();
+        reject(new Error('脚本加载失败'));
+      };
+      document.head.appendChild(script);
+    });
+  }
+
+  function fetchJsonWithTimeout(url, timeoutMs) {
+    const ms = timeoutMs || 5000;
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = setTimeout(function() {
+      if (ctrl) ctrl.abort();
+    }, ms);
+    const sep = url.indexOf('?') !== -1 ? '&' : '?';
+    return fetch(url + sep + '_t=' + Date.now(), {
+      signal: ctrl ? ctrl.signal : undefined,
+      referrerPolicy: 'no-referrer',
+      cache: 'no-store'
+    }).then(function(res) {
+      clearTimeout(timer);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    }).catch(function(e) {
+      clearTimeout(timer);
+      throw e;
+    });
+  }
+
+  function pullEastmoneyXAU() {
+    const t0 = performance.now();
+    return fetchJsonp('https://push2.eastmoney.com/api/qt/stock/get?secid=122.XAU&fields=f43,f60', 'cb', 5000).then(function(data) {
+      const d = data && data.data;
+      if (!d || !d.f43) throw new Error('无有效报价');
+      const price = d.f43 / 100;
+      const prev = d.f60 ? d.f60 / 100 : state.xauPrevClose;
+      diagLogs['伦敦金 · 东方财富'] = { ok: true, ms: Math.round(performance.now() - t0), info: '$' + price };
+      return { price: price, prev: prev, source: '东方财富直连' };
+    });
+  }
+
+  function pullSwissquoteXAU() {
+    const t0 = performance.now();
+    return fetchJsonWithTimeout('https://forex-data-feed.swissquote.com/public-quotes/bboquotes/instrument/XAU/USD', 5000).then(function(arr) {
+      const prof = arr && arr[0] && arr[0].spreadProfilePrices && arr[0].spreadProfilePrices[0];
+      if (!prof || !prof.bid) throw new Error('结构异常');
+      const price = (Number(prof.bid) + Number(prof.ask)) / 2;
+      diagLogs['伦敦金 · Swissquote'] = { ok: true, ms: Math.round(performance.now() - t0), info: '$' + price.toFixed(2) };
+      return { price: price, prev: state.xauPrevClose, source: 'Swissquote' };
+    });
+  }
+
+  function pullGoldApiXAU() {
+    const t0 = performance.now();
+    return fetchJsonWithTimeout('https://api.gold-api.com/price/XAU', 5000).then(function(d) {
+      if (!d || !d.price) throw new Error('无价格');
+      const price = Number(d.price);
+      diagLogs['伦敦金 · Gold-API'] = { ok: true, ms: Math.round(performance.now() - t0), info: '$' + price.toFixed(2) };
+      return { price: price, prev: state.xauPrevClose, source: 'Gold-API' };
+    });
+  }
+
+  function pullGoldpriceOrg() {
+    const t0 = performance.now();
+    return fetchJsonWithTimeout('https://data-asg.goldprice.org/dbXRates/USD,CNY', 5000).then(function(d) {
+      const itemUsd = d && d.items && d.items.find(function(i) { return i.curr === 'USD'; });
+      const itemCny = d && d.items && d.items.find(function(i) { return i.curr === 'CNY'; });
+      if (!itemUsd || !itemUsd.xauPrice) throw new Error('无报价');
+      const price = Number(itemUsd.xauPrice);
+      const fx = (itemCny && itemCny.xauPrice) ? (Number(itemCny.xauPrice) / price) : null;
+      diagLogs['伦敦金 · Goldprice.org'] = { ok: true, ms: Math.round(performance.now() - t0), info: '$' + price.toFixed(2) };
+      return { price: price, prev: Number(itemUsd.xauClose || state.xauPrevClose), fx: fx, source: 'Goldprice.org' };
+    });
+  }
+
+  function pullFXAndSGE() {
+    const t0 = performance.now();
+    const p1 = fetchJsonp('https://push2.eastmoney.com/api/qt/stock/get?secid=133.USDCNH&fields=f43', 'cb', 4500).then(function(fxRes) {
+      if (fxRes && fxRes.data && fxRes.data.f43) {
+        state.usdcnh = fxRes.data.f43 / 10000;
+        diagLogs['汇率 · 东方财富离岸CNH'] = { ok: true, ms: Math.round(performance.now() - t0), info: state.usdcnh.toFixed(4) };
+      }
+    }).catch(function(e) {
+      diagLogs['汇率 · 东方财富离岸CNH'] = { ok: false, ms: 0, info: e.message };
+    });
+
+    const t1 = performance.now();
+    const p2 = fetchJsonp('https://push2.eastmoney.com/api/qt/stock/get?secid=118.AU9999&fields=f43', 'cb', 4500).then(function(sgeRes) {
+      if (sgeRes && sgeRes.data && sgeRes.data.f43) {
+        state.sgePrice = sgeRes.data.f43 / 100;
+        diagLogs['上金所 · Au99.99'] = { ok: true, ms: Math.round(performance.now() - t1), info: '¥' + state.sgePrice.toFixed(2) };
+      }
+    }).catch(function(e) {
+      diagLogs['上金所 · Au99.99'] = { ok: false, ms: 0, info: e.message };
+    });
+
+    return Promise.all([p1, p2]);
+  }
+
+  async function syncPrices(manual) {
+    if (isSyncingPrice && !manual) return;
+    isSyncingPrice = true;
+    try {
+      const pref = state.xauSourcePref;
+      const order = pref === 'eastmoney' ? [pullEastmoneyXAU, pullSwissquoteXAU, pullGoldApiXAU, pullGoldpriceOrg]
+                  : pref === 'swissquote' ? [pullSwissquoteXAU, pullEastmoneyXAU, pullGoldApiXAU, pullGoldpriceOrg]
+                  : pref === 'goldapi' ? [pullGoldApiXAU, pullEastmoneyXAU, pullSwissquoteXAU, pullGoldpriceOrg]
+                  : pref === 'goldprice' ? [pullGoldpriceOrg, pullEastmoneyXAU, pullSwissquoteXAU, pullGoldApiXAU]
+                  : [pullEastmoneyXAU, pullSwissquoteXAU, pullGoldApiXAU, pullGoldpriceOrg];
+
+      let xauResult = null;
+      for (let i = 0; i < order.length; i++) {
+        try {
+          xauResult = await order[i]();
+          if (xauResult && xauResult.price > 1000) break;
+        } catch (e) {}
+      }
+
+      await pullFXAndSGE();
+
+      const dot = document.getElementById('liveDot');
+      const statusTxt = document.getElementById('syncStatusText');
+
+      if (xauResult && xauResult.price > 1000) {
+        state.xauPrice = xauResult.price;
+        if (xauResult.prev) state.xauPrevClose = xauResult.prev;
+        if (xauResult.fx && xauResult.fx > 5 && xauResult.fx < 9) state.usdcnh = xauResult.fx;
+
+        document.getElementById('xauSourceBadge').textContent = '实时 · ' + xauResult.source;
+        document.getElementById('xauSourceBadge').className = 'badge badge-gold';
+        dot.classList.remove('offline');
+        statusTxt.textContent = '已同步 (' + xauResult.source + ') · ' + nowTimeStr();
+      } else {
+        document.getElementById('xauSourceBadge').textContent = '离线快照';
+        document.getElementById('xauSourceBadge').className = 'badge badge-warn';
+        dot.classList.add('offline');
+        statusTxt.textContent = '网络受限，保留最近快照 · ' + nowTimeStr();
+      }
+
+      const cnCalc = (state.xauPrice * state.usdcnh / OZ_TO_GRAM) + Number(state.domesticPremium || 0);
+      if (state.sparkPoints.length === 0 || Math.abs(state.sparkPoints[state.sparkPoints.length - 1] - cnCalc) >= 0.01 || manual) {
+        state.sparkPoints.push(Number(cnCalc.toFixed(2)));
+        if (state.sparkPoints.length > 60) state.sparkPoints.shift();
+      }
+
+      saveState();
+      renderAll();
+    } finally {
+      isSyncingPrice = false;
+    }
+  }
+
+  // 7x24 Real-time News Engine
+  const GOLD_KEYWORDS = ['黄金', '金价', '伦敦金', '现货金', '期金', '贵金属', '美联储', '鲍威尔', 'FOMC', 'PPI', 'CPI', 'PCE', '零售', '非农', 'PMI', '央行', '降息', '加息', '通胀', '美元', '美债', '避险', '地缘', '中东', '积存金'];
+
+  function pullWallstreetCN() {
+    const t0 = performance.now();
+    return Promise.all([
+      fetchJsonWithTimeout('https://api-one-wscn.awtmt.com/apiv1/content/lives?channel=global-channel&limit=25', 5000),
+      fetchJsonWithTimeout('https://api-one-wscn.awtmt.com/apiv1/content/lives?channel=commodities-channel&limit=15', 5000)
+    ]).then(function(resArr) {
+      const list1 = (resArr[0] && resArr[0].data && resArr[0].data.items) || [];
+      const list2 = (resArr[1] && resArr[1].data && resArr[1].data.items) || [];
+      const map = new Map();
+      list1.concat(list2).forEach(function(it) {
+        if (!it || !it.id) return;
+        const text = (it.title ? '【' + it.title + '】' : '') + (it.content_text || '').replace(/<[^>]+>/g, '').trim();
+        if (!text) return;
+        map.set('wscn_' + it.id, { id: 'wscn_' + it.id, ts: (it.display_time || 0) * 1000, text: text });
+      });
+      const items = Array.from(map.values()).sort(function(a, b) { return b.ts - a.ts; });
+      if (items.length === 0) throw new Error('返回空列表');
+      diagLogs['快讯 · 华尔街见闻7×24'] = { ok: true, ms: Math.round(performance.now() - t0), info: items.length + '条' };
+      return { items: items, source: '华尔街见闻 7×24' };
+    });
+  }
+
+  function pullEastmoneyNews() {
+    const t0 = performance.now();
+    return fetchJsonp('https://np-listapi.eastmoney.com/comm/web/getFastNewsList?client=web&biz=web_724&fastColumn=102&sortEnd=&pageSize=25&req_trace=1', 'callback', 5000).then(function(res) {
+      const list = (res && res.data && res.data.fastNewsList) || [];
+      if (list.length === 0) throw new Error('东财快讯为空');
+      const items = list.map(function(it) {
+        return {
+          id: 'em_' + (it.code || it.showTime),
+          ts: new Date((it.showTime || '').replace(/-/g, '/')).getTime() || Date.now(),
+          text: (it.title ? '【' + it.title + '】' : '') + (it.summary || '')
+        };
+      });
+      diagLogs['快讯 · 东方财富7×24'] = { ok: true, ms: Math.round(performance.now() - t0), info: items.length + '条' };
+      return { items: items, source: '东方财富 7×24' };
+    });
+  }
+
+  function pullSinaNews() {
+    const t0 = performance.now();
+    return fetchJsonp('https://zhibo.sina.com.cn/api/zhibo/feed?page=1&page_size=25&zhibo_id=152&tag_id=0&dire=f&dpc=1', 'callback', 5000).then(function(res) {
+      const list = (res && res.result && res.result.data && res.result.data.feed && res.result.data.feed.list) || [];
+      if (list.length === 0) throw new Error('新浪快讯为空');
+      const items = list.map(function(it) {
+        return {
+          id: 'sina_' + it.id,
+          ts: new Date((it.create_time || '').replace(/-/g, '/')).getTime() || Date.now(),
+          text: (it.rich_text || '').replace(/<[^>]+>/g, '').trim()
+        };
+      });
+      diagLogs['快讯 · 新浪财经7×24'] = { ok: true, ms: Math.round(performance.now() - t0), info: items.length + '条' };
+      return { items: items, source: '新浪财经 7×24' };
+    });
+  }
+
+  async function syncNews(manual) {
+    if (isSyncingNews && !manual) return;
+    isSyncingNews = true;
+    try {
+      const badge = document.getElementById('newsSourceBadge');
+      const sources = [pullWallstreetCN, pullEastmoneyNews, pullSinaNews];
+      let result = null;
+      for (let i = 0; i < sources.length; i++) {
+        try {
+          result = await sources[i]();
+          if (result && result.items && result.items.length > 0) break;
+        } catch (e) {}
+      }
+
+      if (result && result.items.length > 0) {
+        badge.textContent = '实时 · ' + result.source;
+        badge.className = 'badge badge-gold';
+        document.getElementById('newsUpdateTime').textContent = '更新于 ' + nowTimeStr();
+
+        if (seenNewsIds.size > 0) {
+          let newCount = 0;
+          result.items.forEach(function(it) {
+            if (!seenNewsIds.has(it.id)) newCount++;
+          });
+          if (newCount > 0 && activeTab !== 'news') {
+            unreadNewsCount += newCount;
+            updateUnreadBadge();
+          }
+        }
+        result.items.forEach(function(it) { seenNewsIds.add(it.id); });
+        cachedNewsItems = result.items;
+        renderNewsList();
+      } else {
+        badge.textContent = '拉取受阻';
+        badge.className = 'badge badge-warn';
+        if (cachedNewsItems.length === 0) {
+          document.getElementById('liveNewsContainer').innerHTML =
+            '<div style="padding:12px;background:var(--card-2);border-radius:8px;font-size:12px;color:var(--muted);">当前网络暂未能直连 7×24 快讯源，请点击顶部 <strong>「诊断」</strong> 测速或点击「刷新」重试。</div>';
+        }
+      }
+    } finally {
+      isSyncingNews = false;
+    }
+  }
+
+  function updateUnreadBadge() {
+    const el = document.getElementById('newsUnreadBadge');
+    if (unreadNewsCount > 0) {
+      el.textContent = unreadNewsCount > 99 ? '99+' : String(unreadNewsCount);
+      el.classList.add('show');
+    } else {
+      el.classList.remove('show');
+    }
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function renderNewsList() {
+    const container = document.getElementById('liveNewsContainer');
+    if (!cachedNewsItems.length) return;
+
+    const filtered = cachedNewsItems.filter(function(it) {
+      const isGold = GOLD_KEYWORDS.some(function(k) { return it.text.indexOf(k) !== -1; });
+      it._isGold = isGold;
+      return state.newsFilterGoldOnly ? isGold : true;
+    });
+
+    if (filtered.length === 0) {
+      container.innerHTML = '<div style="padding:12px 0;text-align:center;color:var(--muted);font-size:12px;">最近快讯暂无黄金/宏观关键词，点击右上角可切换查看全部电报。</div>';
+      return;
+    }
+
+    container.innerHTML = filtered.slice(0, 20).map(function(it) {
+      const d = new Date(it.ts);
+      const tStr = isNaN(d.getTime()) ? '--:--' : d.toTimeString().slice(0, 5);
+      return '<div class="news-item ' + (it._isGold ? 'hl' : '') + '">' +
+        '<span class="news-time num">' + tStr + '</span>' +
+        (it._isGold ? '<span class="badge badge-gold" style="margin-right:4px;">黄金·宏观</span>' : '') +
+        '<span class="news-body">' + escapeHtml(it.text) + '</span>' +
+      '</div>';
+    }).join('');
+  }
+
+  let lastCnPrice = null;
+  function renderAll() {
+    const cnRef = (state.xauPrice * state.usdcnh / OZ_TO_GRAM) + Number(state.domesticPremium || 0);
+    const bankInfo = BANK_SPREADS[state.bank] || BANK_SPREADS.icbc;
+    const bankBuy = cnRef + bankInfo.halfSpread;
+    const bankSell = cnRef - bankInfo.halfSpread;
+
+    const cnEl = document.getElementById('cnRefPrice');
+    if (lastCnPrice !== null && Math.abs(cnRef - lastCnPrice) >= 0.01) {
+      cnEl.classList.remove('flash-up', 'flash-down');
+      cnEl.classList.add(cnRef > lastCnPrice ? 'flash-up' : 'flash-down');
+      setTimeout(function() { cnEl.classList.remove('flash-up', 'flash-down'); }, 650);
+    }
+    lastCnPrice = cnRef;
+
+    cnEl.textContent = fmt(cnRef, 2);
+    document.getElementById('bankBuyPrice').textContent = '¥' + fmt(bankBuy, 2);
+    document.getElementById('bankSellPrice').textContent = '¥' + fmt(bankSell, 2);
+    document.getElementById('miniCnPrice').textContent = '¥' + fmt(cnRef, 2);
+    document.getElementById('miniXauPrice').textContent = '$' + fmt(state.xauPrice, 1);
+
+    const cnDiff = cnRef - state.cnPrevClose;
+    const cnPct = (cnDiff / state.cnPrevClose) * 100;
+    const cnChgEl = document.getElementById('cnChangeText');
+    cnChgEl.textContent = (cnDiff >= 0 ? '+' : '') + fmt(cnDiff, 2) + ' (' + (cnDiff >= 0 ? '+' : '') + fmt(cnPct, 2) + '%)';
+    cnChgEl.className = 'price-change num ' + (cnDiff >= 0 ? 'c-up' : 'c-down');
+
+    document.getElementById('fxMeta').textContent = 'USD/CNH: ' + state.usdcnh.toFixed(4);
+    document.getElementById('sgeMeta').textContent = '沪金Au99.99: ¥' + fmt(state.sgePrice, 2);
+    const pSign = state.domesticPremium >= 0 ? '+' : '';
+    document.getElementById('premiumMeta').textContent = '校准溢价: ' + pSign + '¥' + fmt(state.domesticPremium, 2) + '/g';
+
+    document.getElementById('xauPrice').textContent = fmt(state.xauPrice, 2);
+    const xauDiff = state.xauPrice - state.xauPrevClose;
+    const xauPct = (xauDiff / state.xauPrevClose) * 100;
+    const xauChgEl = document.getElementById('xauChangeText');
+    xauChgEl.textContent = (xauDiff >= 0 ? '+' : '') + fmt(xauDiff, 2) + ' (' + (xauDiff >= 0 ? '+' : '') + fmt(xauPct, 2) + '%)';
+    xauChgEl.className = 'price-change num ' + (xauDiff >= 0 ? 'c-up' : 'c-down');
+    document.getElementById('xauUpdateTime').textContent = nowTimeStr();
+
+    const keyStatEl = document.getElementById('xauKeyStatus');
+    if (state.xauPrice >= 3656) {
+      keyStatEl.textContent = '● 已站回 $3,656 短期多空分水岭上方';
+      keyStatEl.className = 'c-up';
+    } else {
+      keyStatEl.textContent = '● 已跌破 $3,656 短期多空分水岭';
+      keyStatEl.className = 'c-down';
+    }
+
+    const grams = Number(state.holdings.grams) || 800;
+    const totalCost = Number(state.holdings.totalCost) || 748000;
+    const origAvg = totalCost / grams;
+    const totalTProfit = state.trades.reduce(function(acc, t) { return acc + Number(t.profit || 0); }, 0);
+    const dilutedAvg = (totalCost - totalTProfit) / grams;
+    const mktVal = cnRef * grams;
+    const floatPnl = mktVal - (totalCost - totalTProfit);
+    const gap = cnRef - dilutedAvg;
+    const pct = Math.min(100, Math.max(0, (cnRef / dilutedAvg) * 100));
+
+    document.getElementById('origAvgText').textContent = '¥' + fmt(origAvg, 2);
+    document.getElementById('dilutedAvgText').textContent = '¥' + fmt(dilutedAvg, 2);
+    const pnlEl = document.getElementById('floatPnlText');
+    pnlEl.textContent = (floatPnl >= 0 ? '+' : '-') + '¥' + fmt(Math.abs(floatPnl), 0);
+    pnlEl.className = 'sub-val num ' + (floatPnl >= 0 ? 'c-up' : 'c-down');
+    document.getElementById('weightCostText').textContent = grams + 'g / ¥' + fmt(totalCost, 0);
+    document.getElementById('mktValGapText').textContent = '¥' + fmt(mktVal, 0) + ' / ' + (gap >= 0 ? '+' : '-') + '¥' + fmt(Math.abs(gap), 2);
+    document.getElementById('recoveryPctText').textContent = fmt(pct, 2) + '%';
+    document.getElementById('recoveryBar').style.width = pct + '%';
+
+    const hitSellTier = state.tiers.find(function(t) { return bankSell >= t.sell; });
+    const banner = document.getElementById('marketAlertBanner');
+    const bannerText = document.getElementById('marketAlertText');
+    if (hitSellTier) {
+      banner.classList.add('trigger-gold');
+      bannerText.innerHTML = '<strong>触发高抛信号【' + escapeHtml(hitSellTier.name) + '】：</strong>当前银行卖出价 <strong>¥' + fmt(bankSell, 2) + '</strong> 已触及目标位 <strong>¥' + hitSellTier.sell + '</strong>，可按计划挂单减仓 ' + escapeHtml(hitSellTier.grams) + '！';
+    } else {
+      banner.classList.remove('trigger-gold');
+      bannerText.innerHTML = '<strong>破位警戒：</strong>今晚美国11月核心零售销售录得 0.0%（高于预期 -0.1%），伦敦金现已跌破 <strong>$3,656（国内约 ¥790）</strong> 分水岭。严禁未高抛直接接飞刀，观察下方 $3,600（¥778）支撑。';
+    }
+
+    renderTiers(bankSell);
+    renderTrades(totalTProfit);
+    renderMacroFocus();
+    renderKeyLevels();
+    drawSparkline();
+  }
+
+  function renderTiers(bankSell) {
+    const box = document.getElementById('tierListContainer');
+    box.innerHTML = state.tiers.map(function(t, idx) {
+      const isSellHit = bankSell >= t.sell;
+      const spread = (t.sell - t.buy).toFixed(1);
+      return '<div class="tier-card ' + (t.isFront ? 'front' : '') + ' ' + (isSellHit ? 'hit' : '') + '" data-tier-idx="' + idx + '">' +
+        '<div class="tier-top">' +
+          '<strong style="font-size:13px;color:' + (t.isFront ? 'var(--gold)' : 'var(--text)') + ';">' + escapeHtml(t.name) + '</strong>' +
+          '<span class="badge ' + (isSellHit ? 'badge-up' : 'badge-gold') + '">' + (isSellHit ? '已触及高抛!' : '建议 ' + escapeHtml(t.grams)) + '</span>' +
+        '</div>' +
+        '<div class="tier-prices num">' +
+          '<div><div class="sub-label">高抛目标</div><div class="c-up" style="font-weight:800;font-size:14px;">¥' + t.sell + '</div></div>' +
+          '<div><div class="sub-label">低接目标</div><div class="c-down" style="font-weight:800;font-size:14px;">¥' + t.buy + '</div></div>' +
+          '<div><div class="sub-label">预设毛差</div><div class="c-gold" style="font-weight:800;font-size:14px;">¥' + spread + '/g</div></div>' +
+        '</div>' +
+        '<div style="font-size:11px;color:var(--muted);margin-top:6px;">' + escapeHtml(t.note) + '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  function renderTrades(totalTProfit) {
+    document.getElementById('totalTProfitBadge').textContent = '累计净赚 ¥' + fmt(totalTProfit, 2);
+    const listEl = document.getElementById('tradeHistoryList');
+    if (!state.trades.length) {
+      listEl.innerHTML = '<div style="color:var(--muted);text-align:center;padding:6px 0;">暂无倒T成交记录，完成一笔高抛低吸后可在此记账摊薄均价。</div>';
+      return;
+    }
+    listEl.innerHTML = state.trades.map(function(tr, idx) {
+      return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;background:var(--card-2);border-radius:6px;margin-bottom:5px;">' +
+        '<div>' +
+          '<span class="num">卖 ¥' + tr.sell + ' → 接 ¥' + tr.buy + ' × ' + tr.grams + 'g</span>' +
+          '<div style="font-size:10px;color:var(--muted);">' + escapeHtml(tr.date) + '</div>' +
+        '</div>' +
+        '<div style="display:flex;align-items:center;gap:8px;">' +
+          '<strong class="num c-up">+¥' + fmt(tr.profit, 2) + '</strong>' +
+          '<button type="button" class="mini-btn" data-del-trade="' + idx + '">删</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  function renderMacroFocus() {
+    const box = document.getElementById('macroFocusContainer');
+    box.innerHTML = state.macroFocus.map(function(f) {
+      const cls = f.status === 'bear' ? 'bear' : (f.status === 'pending' ? 'pending' : '');
+      const bCls = f.status === 'bear' ? 'badge-down' : (f.status === 'pending' ? 'badge-info' : 'badge-up');
+      const bTxt = f.status === 'bear' ? '利空破位' : (f.status === 'pending' ? '待公布' : '利多支撑');
+      return '<div class="focus-box ' + cls + '">' +
+        '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;margin-bottom:5px;">' +
+          '<strong style="font-size:12.5px;">' + escapeHtml(f.title) + '</strong>' +
+          '<div style="display:flex;gap:4px;flex-shrink:0;">' +
+            '<span class="badge ' + bCls + '">' + bTxt + '</span>' +
+            '<button type="button" class="mini-btn" data-edit-focus="' + escapeHtml(f.id) + '">✎ 录入</button>' +
+          '</div>' +
+        '</div>' +
+        '<div style="font-size:12px;color:var(--muted);">' + escapeHtml(f.desc) + '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  function renderKeyLevels() {
+    const p = state.xauPrice;
+    document.getElementById('rulerLiveTag').textContent = '当前 $' + fmt(p, 2);
+    const levels = [
+      { price: 3810, label: '$3,800–$3,825 (¥821+)', desc: '第1主档强阻力区', isNow: false },
+      { price: 3745, label: '$3,735–$3,755 (¥808–¥812)', desc: '前置小T高抛狙击区', isNow: false },
+      { price: 3656, label: '$3,656 (约 ¥790)', desc: '短期多空分水岭（已跌破）', isNow: false },
+      { price: 3600, label: '$3,600 (约 ¥778)', desc: '整数关口强支撑 / 下移接回区', isNow: false },
+      { price: 3558, label: '$3,558 (约 ¥769)', desc: '极端下探防守底线', isNow: false },
+      { price: p, label: '▶ 伦敦金现实时位置: $' + fmt(p, 2), desc: '当前盘面', isNow: true }
+    ];
+    levels.sort(function(a, b) { return b.price - a.price; });
+
+    document.getElementById('keyLevelsContainer').innerHTML = levels.map(function(r) {
+      return '<div class="ruler-row ' + (r.isNow ? 'ruler-now' : '') + '">' +
+        '<span class="num">' + r.label + '</span>' +
+        '<span>' + r.desc + '</span>' +
+      '</div>';
+    }).join('');
+  }
+
+  function drawSparkline() {
+    const canvas = document.getElementById('sparkCanvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const pts = state.sparkPoints;
+    document.getElementById('tickCountText').textContent = '记录 ' + pts.length + ' 个同步点';
+    const w = canvas.width, h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+    if (pts.length < 2) return;
+
+    const min = Math.min.apply(null, pts) - 0.5;
+    const max = Math.max.apply(null, pts) + 0.5;
+    const span = max - min || 1;
+
+    ctx.strokeStyle = 'rgba(245, 184, 65, 0.9)';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    pts.forEach(function(v, i) {
+      const x = 14 + (i / (pts.length - 1)) * (w - 28);
+      const y = h - 14 - ((v - min) / span) * (h - 28);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+
+    const lastX = w - 14;
+    const lastY = h - 14 - ((pts[pts.length - 1] - min) / span) * (h - 28);
+    ctx.fillStyle = '#f5b841';
+    ctx.beginPath();
+    ctx.arc(lastX, lastY, 4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function openModal(id) {
+    const el = document.getElementById(id);
+    if (el) el.classList.add('open');
+  }
+
+  function closeModal(id) {
+    const el = document.getElementById(id);
+    if (el) el.classList.remove('open');
+  }
+
+  // Event Delegation for Dynamic Cards & Modals
+  document.addEventListener('click', function(e) {
+    const closeTarget = e.target.getAttribute('data-close');
+    if (closeTarget) {
+      closeModal(closeTarget);
+      return;
+    }
+    if (e.target.classList.contains('modal-mask')) {
+      e.target.classList.remove('open');
+      return;
+    }
+    const tierEl = e.target.closest('[data-tier-idx]');
+    if (tierEl) {
+      const idx = Number(tierEl.getAttribute('data-tier-idx'));
+      const t = state.tiers[idx];
+      if (t) {
+        document.getElementById('tierModalTitle').textContent = '微调：' + t.name;
+        document.getElementById('editTierIndex').value = idx;
+        document.getElementById('editTierSell').value = t.sell;
+        document.getElementById('editTierBuy').value = t.buy;
+        document.getElementById('editTierGrams').value = t.grams;
+        openModal('tierModal');
+      }
+      return;
+    }
+    const delTradeEl = e.target.closest('[data-del-trade]');
+    if (delTradeEl) {
+      const idx = Number(delTradeEl.getAttribute('data-del-trade'));
+      state.trades.splice(idx, 1);
+      saveState();
+      renderAll();
+      return;
+    }
+    const editFocusEl = e.target.closest('[data-edit-focus]');
+    if (editFocusEl) {
+      const id = editFocusEl.getAttribute('data-edit-focus');
+      const f = state.macroFocus.find(function(x) { return x.id === id; });
+      if (f) {
+        document.getElementById('focusModalTitle').textContent = '快速录入最新数据与解读';
+        document.getElementById('editFocusId').value = f.id;
+        document.getElementById('focusTitleInput').value = f.title;
+        document.getElementById('focusStatusInput').value = f.status;
+        document.getElementById('focusDescInput').value = f.desc;
+        openModal('focusModal');
+      }
+    }
+  });
+
+  // Bottom Navigation
+  document.querySelectorAll('.nav-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      const target = btn.getAttribute('data-tab');
+      activeTab = target;
+      document.querySelectorAll('.nav-btn').forEach(function(b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      document.querySelectorAll('.tab-pane').forEach(function(p) { p.classList.remove('active'); });
+      document.getElementById('tab-' + target).classList.add('active');
+
+      const miniTicker = document.getElementById('miniHeaderTicker');
+      if (target === 'market') miniTicker.classList.remove('show');
+      else miniTicker.classList.add('show');
+
+      if (target === 'news') {
+        unreadNewsCount = 0;
+        updateUnreadBadge();
+      }
+    });
+  });
+
+  document.getElementById('bankSelect').value = state.bank;
+  document.getElementById('bankSelect').addEventListener('change', function(e) {
+    state.bank = e.target.value;
+    saveState();
+    renderAll();
+  });
+
+  document.getElementById('xauSourcePref').value = state.xauSourcePref;
+  document.getElementById('xauSourcePref').addEventListener('change', function(e) {
+    state.xauSourcePref = e.target.value;
+    saveState();
+    syncPrices(true);
+  });
+
+  document.getElementById('pollIntervalSelect').value = String(state.pollInterval);
+  document.getElementById('pollIntervalSelect').addEventListener('change', function(e) {
+    state.pollInterval = Number(e.target.value);
+    saveState();
+    restartTimers();
+  });
+
+  document.getElementById('syncNowBtn').addEventListener('click', function() {
+    syncPrices(true);
+    syncNews(true);
+  });
+
+  document.getElementById('openCalibrateBtn').addEventListener('click', function() {
+    const cnRef = (state.xauPrice * state.usdcnh / OZ_TO_GRAM) + Number(state.domesticPremium || 0);
+    document.getElementById('calibInputPrice').value = cnRef.toFixed(2);
+    openModal('calibrateModal');
+  });
+
+  document.getElementById('saveCalibBtn').addEventListener('click', function() {
+    const val = parseFloat(document.getElementById('calibInputPrice').value);
+    if (!val || val < 300) return;
+    const rawBase = state.xauPrice * state.usdcnh / OZ_TO_GRAM;
+    state.domesticPremium = Number((val - rawBase).toFixed(2));
+    saveState();
+    renderAll();
+    closeModal('calibrateModal');
+  });
+
+  document.getElementById('resetCalibBtn').addEventListener('click', function() {
+    state.domesticPremium = 2.80;
+    saveState();
+    renderAll();
+    closeModal('calibrateModal');
+  });
+
+  document.getElementById('editHoldingBtn').addEventListener('click', function() {
+    document.getElementById('editGrams').value = state.holdings.grams;
+    document.getElementById('editTotalCost').value = state.holdings.totalCost;
+    openModal('holdingModal');
+  });
+
+  document.getElementById('saveHoldingBtn').addEventListener('click', function() {
+    const g = parseFloat(document.getElementById('editGrams').value);
+    const c = parseFloat(document.getElementById('editTotalCost').value);
+    if (g > 0 && c > 0) {
+      state.holdings = { grams: g, totalCost: c };
+      saveState();
+      renderAll();
+    }
+    closeModal('holdingModal');
+  });
+
+  document.getElementById('saveTierBtn').addEventListener('click', function() {
+    const idx = Number(document.getElementById('editTierIndex').value);
+    const sell = parseFloat(document.getElementById('editTierSell').value);
+    const buy = parseFloat(document.getElementById('editTierBuy').value);
+    const grams = document.getElementById('editTierGrams').value.trim();
+    if (sell > 0 && buy > 0) {
+      state.tiers[idx].sell = sell;
+      state.tiers[idx].buy = buy;
+      if (grams) state.tiers[idx].grams = grams;
+      saveState();
+      renderAll();
+    }
+    closeModal('tierModal');
+  });
+
+  document.getElementById('addTradeBtn').addEventListener('click', function() {
+    const sell = parseFloat(document.getElementById('tSellInput').value);
+    const buy = parseFloat(document.getElementById('tBuyInput').value);
+    const grams = parseFloat(document.getElementById('tGramsInput').value);
+    if (!sell || !buy || !grams) return;
+    const profit = (sell - buy) * grams;
+    state.trades.unshift({
+      sell: sell, buy: buy, grams: grams, profit: profit,
+      date: new Date().toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+    });
+    document.getElementById('tSellInput').value = '';
+    document.getElementById('tBuyInput').value = '';
+    document.getElementById('tGramsInput').value = '';
+    saveState();
+    renderAll();
+  });
+
+  document.getElementById('newsFilterBtn').textContent = state.newsFilterGoldOnly ? '仅看黄金·宏观' : '全部电报';
+  document.getElementById('newsFilterBtn').addEventListener('click', function() {
+    state.newsFilterGoldOnly = !state.newsFilterGoldOnly;
+    document.getElementById('newsFilterBtn').textContent = state.newsFilterGoldOnly ? '仅看黄金·宏观' : '全部电报';
+    saveState();
+    renderNewsList();
+  });
+
+  document.getElementById('refreshNewsBtn').addEventListener('click', function() { syncNews(true); });
+
+  document.getElementById('addFocusBtn').addEventListener('click', function() {
+    document.getElementById('focusModalTitle').textContent = '新增宏观焦点卡片';
+    document.getElementById('editFocusId').value = '';
+    document.getElementById('focusTitleInput').value = '';
+    document.getElementById('focusStatusInput').value = 'pending';
+    document.getElementById('focusDescInput').value = '';
+    openModal('focusModal');
+  });
+
+  document.getElementById('saveFocusBtn').addEventListener('click', function() {
+    const id = document.getElementById('editFocusId').value;
+    const title = document.getElementById('focusTitleInput').value.trim();
+    const status = document.getElementById('focusStatusInput').value;
+    const desc = document.getElementById('focusDescInput').value.trim();
+    if (!title) return;
+    if (id) {
+      const f = state.macroFocus.find(function(x) { return x.id === id; });
+      if (f) { f.title = title; f.status = status; f.desc = desc; }
+    } else {
+      state.macroFocus.unshift({ id: 'f_' + Date.now(), title: title, status: status, desc: desc });
+    }
+    saveState();
+    renderMacroFocus();
+    closeModal('focusModal');
+  });
+
+  function renderDiagList() {
+    const keys = Object.keys(diagLogs);
+    const box = document.getElementById('diagListContainer');
+    if (!keys.length) {
+      box.innerHTML = '<div style="color:var(--muted);font-size:12px;padding:8px 0;">暂无记录，点击下方测速。</div>';
+      return;
+    }
+    box.innerHTML = keys.map(function(k) {
+      const item = diagLogs[k];
+      return '<div class="diag-item" style="display:flex;justify-content:space-between;align-items:center;">' +
+        '<div><strong>' + escapeHtml(k) + '</strong><div style="font-size:11px;color:var(--muted);">' + escapeHtml(item.info || '') + '</div></div>' +
+        '<span class="badge ' + (item.ok ? 'badge-down' : 'badge-up') + ' num">' + (item.ok ? '正常 ' + item.ms + 'ms' : '失败') + '</span>' +
+      '</div>';
+    }).join('');
+  }
+
+  document.getElementById('diagBtn').addEventListener('click', function() {
+    renderDiagList();
+    openModal('diagModal');
+  });
+
+  document.getElementById('runDiagNowBtn').addEventListener('click', function() {
+    Promise.all([syncPrices(true), syncNews(true)]).then(renderDiagList);
+  });
+
+  document.getElementById('backupBtn').addEventListener('click', function() {
+    document.getElementById('backupTextarea').value = JSON.stringify(state);
+    openModal('backupModal');
+  });
+
+  document.getElementById('exportBackupBtn').addEventListener('click', function() {
+    const txt = JSON.stringify(state);
+    const ta = document.getElementById('backupTextarea');
+    ta.value = txt;
+    ta.select();
+    try { navigator.clipboard.writeText(txt); } catch (e) {}
+    alert('配置 JSON 已生成并复制到剪贴板！');
+  });
+
+  document.getElementById('importBackupBtn').addEventListener('click', function() {
+    try {
+      const parsed = JSON.parse(document.getElementById('backupTextarea').value.trim());
+      if (!parsed || !parsed.holdings) throw new Error('格式无效');
+      state = Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_STATE)), parsed);
+      saveState();
+      renderAll();
+      closeModal('backupModal');
+      alert('导入成功！');
+    } catch (e) {
+      alert('JSON 格式有误，请检查后重试。');
+    }
+  });
+
+  document.getElementById('hardReloadBtn').addEventListener('click', function() {
+    cleanupLegacySW();
+    const base = location.href.split('?')[0].split('#')[0];
+    location.replace(base + '?v=' + Date.now());
+  });
+
+  function restartTimers() {
+    if (priceTimer) clearInterval(priceTimer);
+    if (newsTimer) clearInterval(newsTimer);
+    if (state.pollInterval > 0) {
+      priceTimer = setInterval(function() { syncPrices(false); }, state.pollInterval);
+    }
+    newsTimer = setInterval(function() { syncNews(false); }, 20000);
+  }
+
+  document.addEventListener('visibilitychange', function() {
+    if (document.visibilityState === 'visible') {
+      syncPrices(false);
+      syncNews(false);
+    }
+  });
+
+  // 1. Render UI and bind all interactions immediately
+  cleanupLegacySW();
+  renderAll();
+  restartTimers();
+
+  // 2. Stagger network requests so UI touch response is never blocked on startup
+  setTimeout(function() { syncPrices(true); }, 150);
+  setTimeout(function() { syncNews(true); }, 350);
+})();
+</script>
+</body>
+</html>
