@@ -338,7 +338,7 @@
     }
     .focus-card.rule_bear::before { background: var(--down); }
     .focus-card.rule_bull::before { background: var(--up); }
-    .focus-card.releasing::before { background: var(--warn); }
+    .focus-card.releasing::before, .focus-card.awaiting_data::before { background: var(--warn); }
     .focus-card.done::before { background: var(--gold); }
     .fc-meta {
       display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 7px;
@@ -524,7 +524,7 @@
     <div class="topbar-main">
       <div class="brand">
         <div class="brand-mark">Au</div>
-        <div class="brand-title">黄金盯盘<span class="ver-pill">v3.0 实时</span></div>
+        <div class="brand-title">黄金盯盘<span class="ver-pill">v3.1 焦点修复</span></div>
       </div>
       <div class="top-btns">
         <button type="button" class="icon-pill-btn gold" id="installBtn" style="display:none;">安装App</button>
@@ -747,7 +747,7 @@
 
       <div class="filter-pills">
         <button type="button" class="btn-xs active" data-ffilter="all">全部焦点</button>
-        <button type="button" class="btn-xs" data-ffilter="pending">待公布</button>
+        <button type="button" class="btn-xs" data-ffilter="pending">待公布/待回填</button>
         <button type="button" class="btn-xs" data-ffilter="done">已公布</button>
         <button type="button" class="btn-xs" data-ffilter="custom">我的自建</button>
       </div>
@@ -1084,7 +1084,7 @@
   var seenNewsIds = new Set();
   var unreadNews = 0;
   var lastFocusGroups = [];
-  var focusSourceMode = 'pending'; // 'calendar' | 'news_fallback' | 'pending'
+  var focusSourceMode = 'pending'; // 'calendar' | 'news_fallback' | 'cache' | 'pending'
   var newsSearchTerm = '';
   var diagLogs = {};
   var jpSeq = 0;
@@ -1108,7 +1108,6 @@
         var parsed = JSON.parse(raw);
         return normalizeLoadedState(base, parsed);
       }
-      // Migrate from previous versions (v2.5 / v2.2) so user's real local holdings & trades are kept
       for (var i = 0; i < LEGACY_KEYS.length; i++) {
         var legRaw = localStorage.getItem(LEGACY_KEYS[i]);
         if (legRaw) {
@@ -1146,7 +1145,6 @@
     } else {
       merged.sparkPoints = [];
     }
-    // Clear unreasonable legacy zero values
     if (!(Number(merged.xauPrice) > 500)) merged.xauPrice = null;
     if (!(Number(merged.xauPrevClose) > 500)) merged.xauPrevClose = null;
     if (!(Number(merged.usdcnh) > 4 && Number(merged.usdcnh) < 12)) merged.usdcnh = null;
@@ -1456,11 +1454,11 @@
     })();
   }
 
-  // News Sources
+  // News Sources (v3.1: global-channel expanded to 80 to cover earlier central bank announcements)
   function pullWallstreetCN() {
     var t0 = performance.now();
     return Promise.all([
-      fetchJson('https://api-one-wscn.awtmt.com/apiv1/content/lives?channel=global-channel&limit=40', 5500),
+      fetchJson('https://api-one-wscn.awtmt.com/apiv1/content/lives?channel=global-channel&limit=80', 6000),
       fetchJson('https://api-one-wscn.awtmt.com/apiv1/content/lives?channel=commodities-channel&limit=25', 5500)
     ]).then(function(arr) {
       var l1 = (arr[0] && arr[0].data && arr[0].data.items) || [];
@@ -1486,7 +1484,7 @@
 
   function pullEastmoneyNews() {
     var t0 = performance.now();
-    return fetchJsonp('https://np-listapi.eastmoney.com/comm/web/getFastNewsList?client=web&biz=web_724&fastColumn=102&sortEnd=&pageSize=35&req_trace=1', 'callback', 5500).then(function(res) {
+    return fetchJsonp('https://np-listapi.eastmoney.com/comm/web/getFastNewsList?client=web&biz=web_724&fastColumn=102&sortEnd=&pageSize=40&req_trace=1', 'callback', 5500).then(function(res) {
       var list = (res && res.data && res.data.fastNewsList) || [];
       if (!list.length) throw new Error('空列表');
       var items = list.map(function(it) {
@@ -1507,7 +1505,7 @@
 
   function pullSinaNews() {
     var t0 = performance.now();
-    return fetchJsonp('https://zhibo.sina.com.cn/api/zhibo/feed?page=1&page_size=35&zhibo_id=152&tag_id=0&dire=f&dpc=1', 'callback', 5500).then(function(res) {
+    return fetchJsonp('https://zhibo.sina.com.cn/api/zhibo/feed?page=1&page_size=40&zhibo_id=152&tag_id=0&dire=f&dpc=1', 'callback', 5500).then(function(res) {
       var list = (res && res.result && res.result.data && res.result.data.feed && res.result.data.feed.list) || [];
       if (!list.length) throw new Error('空列表');
       var items = list.map(function(it) {
@@ -1565,16 +1563,173 @@
   function safeStr(v) {
     if (v === null || v === undefined) return '';
     var s = String(v).trim();
-    return (s === '--' || s === 'null') ? '' : s;
+    return (s === '--' || s === 'null' || s === 'undefined') ? '' : s;
+  }
+
+  // v3.1: Honest group status helper (never marks missing-actual past events as 'done')
+  function recomputeGroupStatus(g, nowMs) {
+    var items = Array.isArray(g.items) ? g.items : [];
+    var filled = items.filter(function(i) { return Boolean(i.actual); });
+    if (filled.length > 0) {
+      var tones = filled.map(function(i) { return evalIndicatorTone(i.title, i.actual, i.forecast, i.rawImpact).code; });
+      var bullC = tones.filter(function(c) { return c === 'rule_bull'; }).length;
+      var bearC = tones.filter(function(c) { return c === 'rule_bear'; }).length;
+      g.status = bearC > bullC ? 'rule_bear' : (bullC > bearC ? 'rule_bull' : 'done');
+    } else if (g.ts > nowMs) {
+      g.status = 'pending';
+    } else if (nowMs - g.ts <= 60 * 60000) {
+      g.status = 'releasing';
+    } else {
+      g.status = 'awaiting_data';
+    }
+    return g;
+  }
+
+  function mergeIndicatorRecord(base, extra) {
+    if (!base.actual && extra.actual) base.actual = extra.actual;
+    if (!base.forecast && extra.forecast) base.forecast = extra.forecast;
+    if (!base.prev && extra.prev) base.prev = extra.prev;
+    if (!base.rawImpact && extra.rawImpact) base.rawImpact = extra.rawImpact;
+    base.importance = Math.max(base.importance || 0, extra.importance || 0);
+    return base;
+  }
+
+  // v3.1: News backfill & strict rate extractor for central bank decisions
+  function getEventMatchInfo(g) {
+    var title = g.title || '';
+    var country = g.country || '';
+    var isRate = /利率|决议|LPR/.test(title);
+    if (country === '日本' && (isRate || title.indexOf('央行') !== -1)) {
+      return { requireAny: ['日本央行', '日央行', 'BoJ', 'BOJ'], countryRequired: false, isRate: isRate };
+    }
+    if (country === '美国' && (isRate || /美联储|FOMC/.test(title))) {
+      return { requireAny: ['美联储', 'FOMC', '联邦基金'], countryRequired: false, isRate: isRate };
+    }
+    if (country === '欧元区' && (isRate || title.indexOf('央行') !== -1)) {
+      return { requireAny: ['欧洲央行', '欧央行', 'ECB'], countryRequired: false, isRate: isRate };
+    }
+    if (country === '英国' && (isRate || title.indexOf('央行') !== -1)) {
+      return { requireAny: ['英国央行', '英央行', 'BOE', 'BoE'], countryRequired: false, isRate: isRate };
+    }
+    if (country === '中国' && /LPR|央行|利率/.test(title)) {
+      return { requireAny: ['LPR', '贷款市场报价利率', '人民银行', '中国央行'], countryRequired: false, isRate: isRate };
+    }
+    var kws = MACRO_KEYWORDS.filter(function(k) { return title.indexOf(k) !== -1; });
+    return { requireAny: kws.length ? kws : [title.slice(0, 6)], countryRequired: Boolean(country && country !== '全球'), isRate: isRate };
+  }
+
+  function isConfirmedRateNews(text) {
+    var stripped = String(text || '').replace(/(?:符合|高于|低于|不及|超出|超|弱于|强于)(?:市场)?预期/g, '');
+    if (/(?:预计|预期|前瞻|看点|料将|或将|可能将|有望|若加息|若降息)/.test(stripped)) {
+      return false;
+    }
+    return /(?:宣布|决定|将.{0,24}(?:上调|下调|提高|调升|调降|降低|维持)|正式|公布)/.test(stripped);
+  }
+
+  function extractRateFromNewsText(text) {
+    if (!text) return '';
+    var clean = String(text).replace(/％/g, '%');
+    var patterns = [
+      /(?:政策利率|基准利率|目标利率|主要再融资利率|存款便利利率|隔夜拆借利率|联邦基金利率|LPR)[^。；，\n]{0,20}?(?:上调|提高|调升|下调|调降|降低)[^。；，\n]{0,16}?至\s*(?:约\s*)?([0-9]+(?:\.[0-9]+)?%(?:\s*[-–~至]\s*[0-9]+(?:\.[0-9]+)?%)?)/,
+      /(?:加息|降息)[^。；，\n]{0,12}?至\s*(?:约\s*)?([0-9]+(?:\.[0-9]+)?%(?:\s*[-–~至]\s*[0-9]+(?:\.[0-9]+)?%)?)/,
+      /(?:维持|保持)[^。；，\n]{0,16}?(?:利率|目标区间)[^。；，\n]{0,8}?(?:在|于)\s*(?:约\s*)?([0-9]+(?:\.[0-9]+)?%(?:\s*[-–~至]\s*[0-9]+(?:\.[0-9]+)?%)?)/,
+      /(?:利率|目标区间)[^。；，\n]{0,10}?(?:维持|保持)(?:在|于)\s*(?:约\s*)?([0-9]+(?:\.[0-9]+)?%(?:\s*[-–~至]\s*[0-9]+(?:\.[0-9]+)?%)?)/
+    ];
+    for (var i = 0; i < patterns.length; i++) {
+      var m = clean.match(patterns[i]);
+      if (m && m[1]) {
+        var firstNum = parseFloat(m[1]);
+        if (isFinite(firstNum) && firstNum >= 0 && firstNum <= 30) {
+          return m[1].replace(/\s+/g, '');
+        }
+      }
+    }
+    return '';
+  }
+
+  function mergeFocusWithCache(freshGroups, cachedGroups) {
+    if (!Array.isArray(cachedGroups) || !cachedGroups.length) return freshGroups;
+    var cacheMap = new Map();
+    cachedGroups.forEach(function(cg) { if (cg && cg.id) cacheMap.set(cg.id, cg); });
+    var nowMs = Date.now();
+    freshGroups.forEach(function(g) {
+      var cg = cacheMap.get(g.id);
+      if (!cg) return;
+      if (!g.latestNews && cg.latestNews) g.latestNews = cg.latestNews;
+      if (Array.isArray(g.items) && Array.isArray(cg.items)) {
+        g.items.forEach(function(ind) {
+          var prevInd = cg.items.find(function(ci) { return ci && ci.title === ind.title; });
+          if (!ind.actual && prevInd && prevInd.actual) {
+            ind.actual = prevInd.actual;
+            ind.actualSource = prevInd.actualSource || '';
+          } else if (ind.actual) {
+            ind.actualSource = '';
+          }
+        });
+      }
+      recomputeGroupStatus(g, nowMs);
+    });
+    return freshGroups;
+  }
+
+  function enrichFocusGroupsWithNews(groups, newsList) {
+    if (!Array.isArray(groups) || !groups.length) return groups;
+    var nowMs = Date.now();
+    var hasNews = Array.isArray(newsList) && newsList.length > 0;
+    groups.forEach(function(g) {
+      if (!g || g.isCustom || g.isFallback || !g.ts || nowMs < g.ts - 45 * 60000) return;
+      if (hasNews) {
+        var info = getEventMatchInfo(g);
+        var candidates = newsList.filter(function(it) {
+          if (it.ts < g.ts - 45 * 60000 || it.ts > g.ts + 18 * 3600000) return false;
+          var hitKw = info.requireAny.some(function(k) { return k && it.text.indexOf(k) !== -1; });
+          if (!hitKw) return false;
+          if (info.countryRequired && it.text.indexOf(g.country) === -1) return false;
+          return true;
+        });
+        if (candidates.length > 0) {
+          var rateHit = null;
+          var extractedRate = '';
+          if (info.isRate && Array.isArray(g.items)) {
+            for (var i = 0; i < candidates.length; i++) {
+              if (isConfirmedRateNews(candidates[i].text)) {
+                var r = extractRateFromNewsText(candidates[i].text);
+                if (r) { rateHit = candidates[i]; extractedRate = r; break; }
+              }
+            }
+            if (extractedRate) {
+              g.items.forEach(function(ind) {
+                if (!ind.actual && /利率|LPR/.test(ind.title)) {
+                  ind.actual = extractedRate;
+                  ind.actualSource = '快讯提取';
+                }
+              });
+            }
+          }
+          var pick = rateHit || candidates[0];
+          var snippet = pick.text.length > 90 ? pick.text.slice(0, 90) + '...' : pick.text;
+          g.latestNews = formatShortDT(pick.ts) + ' · ' + snippet;
+        }
+      }
+      recomputeGroupStatus(g, nowMs);
+    });
+    return groups;
   }
 
   function pullMacroCalendar() {
     var t0 = performance.now();
     var nowSec = Math.floor(Date.now() / 1000);
-    var url = 'https://api-one-wscn.awtmt.com/apiv1/finance/macrodatas?start=' + (nowSec - 36 * 3600) + '&end=' + (nowSec + 8 * 86400);
-    return fetchJson(url, 6000).then(function(res) {
-      var raw = (res && res.data && res.data.items) || [];
-      if (!Array.isArray(raw) || !raw.length) throw new Error('日历暂无数据');
+    var urlLong = 'https://api-one-wscn.awtmt.com/apiv1/finance/macrodatas?start=' + (nowSec - 36 * 3600) + '&end=' + (nowSec + 8 * 86400);
+    var urlNear = 'https://api-one-wscn.awtmt.com/apiv1/finance/macrodatas?start=' + (nowSec - 36 * 3600) + '&end=' + (nowSec + 6 * 3600);
+    return Promise.all([
+      fetchJson(urlLong, 6000).catch(function() { return null; }),
+      fetchJson(urlNear, 6000).catch(function() { return null; })
+    ]).then(function(pair) {
+      var rLong = (pair[0] && pair[0].data && pair[0].data.items) || [];
+      var rNear = (pair[1] && pair[1].data && pair[1].data.items) || [];
+      var raw = rNear.concat(rLong);
+      if (!raw.length) throw new Error('日历暂无数据');
+
       var filtered = raw.map(function(ev) {
         var rawTs = Number(ev.public_date || ev.timestamp || ev.time || ev.display_time || 0);
         if (rawTs > 0 && rawTs < 1e12) rawTs *= 1000;
@@ -1582,7 +1737,7 @@
         var title = safeStr(ev.title || ev.name);
         var imp = Number(ev.importance || ev.star || 0);
         var unit = safeStr(ev.unit);
-        var actual = safeStr(ev.actual);
+        var actual = safeStr(ev.actual !== undefined && ev.actual !== null && ev.actual !== '' ? ev.actual : (ev.actual_str || ev.pub_value));
         var forecast = safeStr(ev.forecast !== undefined ? ev.forecast : ev.consensus);
         var prev = safeStr(ev.previous !== undefined ? ev.previous : ev.prev);
         if (actual && unit && actual.indexOf(unit) === -1) actual += unit;
@@ -1594,6 +1749,7 @@
           title: title,
           importance: imp,
           actual: actual,
+          actualSource: '',
           forecast: forecast,
           prev: prev,
           rawImpact: ev.impact || ev.affect || ''
@@ -1605,13 +1761,19 @@
         return (ev.importance >= 3 && isMajorC) || (ev.importance >= 2 && isMajorC && isKeyW) || (isMajorC && isKeyW && ev.importance === 0);
       });
 
-      // Deduplicate & Group by country + release minute
-      var groupsMap = new Map();
-      var dedupSet = new Set();
+      // Deduplicate by merging fields so non-empty actual values are never discarded
+      var dedupMap = new Map();
       filtered.forEach(function(ev) {
         var dk = ev.country + '|' + ev.title + '|' + Math.round(ev.ts / 3600000);
-        if (dedupSet.has(dk)) return;
-        dedupSet.add(dk);
+        if (dedupMap.has(dk)) {
+          mergeIndicatorRecord(dedupMap.get(dk), ev);
+        } else {
+          dedupMap.set(dk, ev);
+        }
+      });
+
+      var groupsMap = new Map();
+      dedupMap.forEach(function(ev) {
         var gk = ev.country + '|' + formatShortDT(ev.ts);
         if (!groupsMap.has(gk)) {
           groupsMap.set(gk, {
@@ -1630,35 +1792,33 @@
       });
 
       var nowMs = Date.now();
+      var withActualCount = 0;
       var groups = Array.from(groupsMap.values()).map(function(g) {
-        g.items.sort(function(a, b) { return (b.importance || 0) - (a.importance || 0); });
+        // Prioritize indicators that already have actual values before slicing to 4
+        g.items.sort(function(a, b) {
+          var ha = a.actual ? 1 : 0;
+          var hb = b.actual ? 1 : 0;
+          if (ha !== hb) return hb - ha;
+          return (b.importance || 0) - (a.importance || 0);
+        });
         g.items = g.items.slice(0, 4);
+        if (g.items.some(function(i) { return Boolean(i.actual); })) withActualCount += 1;
         var mainTitle = g.items.length === 1
           ? g.items[0].title
           : g.items[0].title + ' 等' + g.items.length + '项';
         g.title = (mainTitle.indexOf(g.country) === 0 ? '' : (g.country + ' · ')) + mainTitle;
-        var hasActual = g.items.some(function(i) { return Boolean(i.actual); });
-        if (hasActual) {
-          var tones = g.items.map(function(i) { return evalIndicatorTone(i.title, i.actual, i.forecast, i.rawImpact).code; });
-          var bullC = tones.filter(function(c) { return c === 'rule_bull'; }).length;
-          var bearC = tones.filter(function(c) { return c === 'rule_bear'; }).length;
-          g.status = bearC > bullC ? 'rule_bear' : (bullC > bearC ? 'rule_bull' : 'done');
-        } else if (g.ts > nowMs) {
-          g.status = 'pending';
-        } else if (nowMs - g.ts <= 60 * 60000) {
-          g.status = 'releasing';
-        } else {
-          g.status = 'done';
-        }
-        return g;
+        return recomputeGroupStatus(g, nowMs);
       });
 
-      // Sort: upcoming nearest first, then recent past newest first
       var upcoming = groups.filter(function(g) { return g.status === 'pending' || g.status === 'releasing'; }).sort(function(a, b) { return a.ts - b.ts; });
       var past = groups.filter(function(g) { return !(g.status === 'pending' || g.status === 'releasing'); }).sort(function(a, b) { return b.ts - a.ts; });
       var finalGroups = upcoming.slice(0, 10).concat(past.slice(0, 8));
 
-      diagLogs['宏观日历 · 华尔街见闻'] = { ok: true, ms: Math.round(performance.now() - t0), info: finalGroups.length + '组焦点' };
+      diagLogs['宏观日历 · 华尔街见闻'] = {
+        ok: true,
+        ms: Math.round(performance.now() - t0),
+        info: finalGroups.length + '组焦点 · ' + withActualCount + '组含今值'
+      };
       return finalGroups;
     }).catch(function(e) {
       diagLogs['宏观日历 · 华尔街见闻'] = { ok: false, ms: 0, info: e.message };
@@ -1722,19 +1882,23 @@
 
         try {
           var calGroups = await pullMacroCalendar();
+          calGroups = mergeFocusWithCache(calGroups, state.liveFocusCache);
+          calGroups = enrichFocusGroupsWithNews(calGroups, cachedNews);
           lastFocusGroups = calGroups;
           state.liveFocusCache = calGroups;
           focusSourceMode = 'calendar';
           lastFocusSyncAt = nowTimeStr();
           saveState();
         } catch (e) {
-          if (cachedNews.length) {
+          if (state.liveFocusCache && state.liveFocusCache.length) {
+            lastFocusGroups = enrichFocusGroupsWithNews(state.liveFocusCache, cachedNews);
+            state.liveFocusCache = lastFocusGroups;
+            focusSourceMode = 'cache';
+            saveState();
+          } else if (cachedNews.length) {
             lastFocusGroups = buildFallbackFocusFromNews(cachedNews);
             focusSourceMode = 'news_fallback';
             lastFocusSyncAt = nowTimeStr();
-          } else if (state.liveFocusCache && state.liveFocusCache.length) {
-            lastFocusGroups = state.liveFocusCache;
-            focusSourceMode = 'cache';
           }
         }
 
@@ -1779,7 +1943,6 @@
     var cnDiff = (cnRef !== null && cnPrev !== null) ? (cnRef - cnPrev) : null;
     var cnPct = (cnDiff !== null && cnPrev) ? (cnDiff / cnPrev * 100) : 0;
 
-    // Holdings
     var grams = Math.max(0.01, Number(state.holdings.grams) || 100);
     var totalCost = Math.max(0, Number(state.holdings.totalCost) || 80000);
     var origAvg = totalCost / grams;
@@ -1790,7 +1953,6 @@
     var gapToEven = cnRef !== null ? (cnRef - dilutedAvg) : null;
     var recoveryPct = (cnRef !== null && dilutedAvg > 0) ? Math.min(100, Math.max(0, cnRef / dilutedAvg * 100)) : 0;
 
-    // Short-term spark slope
     var slopePct = 0;
     if (state.sparkPoints.length >= 6) {
       var head = state.sparkPoints.slice(0, 3);
@@ -1800,7 +1962,6 @@
       if (avgH > 0) slopePct = (avgT - avgH) / avgH * 100;
     }
 
-    // Live News Sentiment (keyword heuristic over recent 24h gold/macro items)
     var nowMs = Date.now();
     var recentGoldNews = cachedNews.filter(function(it) {
       return (nowMs - it.ts < 24 * 3600000) && GOLD_KEYWORDS.some(function(k) { return it.text.indexOf(k) !== -1; });
@@ -1817,17 +1978,15 @@
       sentimentScore = Math.round((bullHits - bearHits) / (bullHits + bearHits) * 100);
     }
 
-    // Upcoming high-risk event check (merged calendar + custom)
     var allEvents = getAllFocusEvents();
     var upcomingPending = allEvents.filter(function(ev) {
-      return ev.ts && ev.ts > nowMs - 45 * 60000 && ev.status !== 'rule_bull' && ev.status !== 'rule_bear' && !ev.isFallback;
+      return ev.ts && ev.ts > nowMs - 45 * 60000 && (ev.status === 'pending' || ev.status === 'releasing') && !ev.isFallback;
     }).sort(function(a, b) { return a.ts - b.ts; });
     var nextEvent = upcomingPending[0] || null;
     var minsToNext = nextEvent ? Math.round((nextEvent.ts - nowMs) / 60000) : null;
     var inEventWindow = minsToNext !== null && minsToNext >= -45 && minsToNext <= 45;
     var eventsIn7d = allEvents.filter(function(ev) { return ev.ts && ev.ts > nowMs && ev.ts - nowMs < 7 * 86400000; }).length;
 
-    // Regime Detection
     var regime = { key: 'range', label: '窄幅震荡', chipCls: 'chip-gold' };
     if (!hasLive) {
       regime = { key: 'offline', label: '等待同步', chipCls: 'chip-muted' };
@@ -1843,7 +2002,6 @@
       regime = { key: 'strong_chop', label: '偏强反抽', chipCls: 'chip-up' };
     }
 
-    // Dynamic Key Levels (anchored to live yesterday close + round numbers)
     var anchorUsd = xauPrev || state.xauPrice || 0;
     var keyLevels = [];
     if (hasLive && anchorUsd > 500) {
@@ -1866,11 +2024,9 @@
       });
     }
 
-    // Dynamic 5-Tier T-Strategy
     var minSpread = Math.max(Number(state.autoMinSpread) || 22, Math.ceil(bankSpread * 6));
     var tiers = [];
     if (hasLive) {
-      // Calm pivot anchor: stays stable during minor noise, adapts smoothly on >1.5% shifts
       var driftRatio = cnPrev ? Math.abs(cnRef - cnPrev) / cnPrev : 0;
       var anchorRmb = cnPrev ? (driftRatio > 0.015 ? (cnRef * 0.55 + cnPrev * 0.45) : cnPrev) : cnRef;
       var gridBase = Math.round(anchorRmb / 2) * 2;
@@ -1930,7 +2086,6 @@
       });
     }
 
-    // Dynamic 7-Day Scenario Weights (calibrated transparent rule score)
     var bullScore = 30, rangeScore = 40, bearScore = 30;
     if (xauPct >= 0.8) { bullScore += 10; bearScore -= 6; rangeScore -= 4; }
     else if (xauPct <= -0.8) { bearScore += 10; bullScore -= 6; rangeScore -= 4; }
@@ -1942,7 +2097,6 @@
     bullScore = Math.max(12, Math.min(62, bullScore));
     bearScore = Math.max(12, Math.min(62, bearScore));
     rangeScore = Math.max(15, 100 - bullScore - bearScore);
-    // Normalize exact 100%
     var totalP = bullScore + rangeScore + bearScore;
     var pBull = Math.round(bullScore / totalP * 100);
     var pBear = Math.round(bearScore / totalP * 100);
@@ -1982,7 +2136,6 @@
       }
     ] : [];
 
-    // Dynamic Action Signal & Disciplines
     var signal = { cls: 'is-warn', badge: '待同步', text: '正在拉取最新金价与宏观日历...', sub: '点击右上角“同步”重试。' };
     var disciplines = [];
     if (hasLive) {
@@ -2168,14 +2321,12 @@
     var p = Number(state.domesticPremium || 0);
     document.getElementById('premVal').textContent = (p >= 0 ? '+' : '') + '¥' + fmt(p, 2) + ' / ' + fmt(ctx.bankSpread, 1);
 
-    // Signal banner
     var sigCard = document.getElementById('liveSignalCard');
     sigCard.className = 'signal-card ' + ctx.signal.cls;
     document.getElementById('liveSignalBadge').textContent = ctx.signal.badge;
     document.getElementById('liveSignalText').textContent = ctx.signal.text;
     document.getElementById('liveSignalSub').textContent = ctx.signal.sub;
 
-    // Holdings
     document.getElementById('holdingWeightChip').textContent = fmt(ctx.grams, 0) + 'g';
     var pnlEl = document.getElementById('floatPnlText');
     if (ctx.floatPnl !== null) {
@@ -2259,11 +2410,10 @@
   }
 
   function renderFocusAndNewsTab(ctx) {
-    // Countdown banner
     var syncTxt = lastFocusSyncAt ? ('同步于 ' + lastFocusSyncAt.slice(0, 5)) : '等待同步';
     document.getElementById('focusSyncTime').textContent = syncTxt;
     var srcChip = document.getElementById('focusSourceChip');
-    srcChip.textContent = focusSourceMode === 'calendar' ? '宏观日历实时' : (focusSourceMode === 'news_fallback' ? '快讯自动聚合' : (focusSourceMode === 'cache' ? '本地日历缓存' : '连接中'));
+    srcChip.textContent = focusSourceMode === 'calendar' ? '宏观日历+快讯' : (focusSourceMode === 'news_fallback' ? '快讯自动聚合' : (focusSourceMode === 'cache' ? '本地日历缓存' : '连接中'));
     srcChip.className = 'chip ' + (focusSourceMode === 'calendar' ? 'chip-gold' : 'chip-info');
 
     var nextEv = ctx.nextEvent;
@@ -2277,12 +2427,11 @@
       document.getElementById('nextEventTitle').textContent = '已自动扫描未来 7 天日历，点击右上角可自建提醒。';
     }
 
-    // Focus list
     var allEvents = getAllFocusEvents();
     var fMode = state.focusFilter || 'all';
     var filtered = allEvents.filter(function(ev) {
-      if (fMode === 'pending') return ev.status === 'pending' || ev.status === 'releasing';
-      if (fMode === 'done') return ev.status !== 'pending' && ev.status !== 'releasing';
+      if (fMode === 'pending') return ev.status === 'pending' || ev.status === 'releasing' || ev.status === 'awaiting_data';
+      if (fMode === 'done') return ev.status === 'done' || ev.status === 'rule_bull' || ev.status === 'rule_bear';
       if (fMode === 'custom') return ev.isCustom;
       return true;
     });
@@ -2292,19 +2441,35 @@
       fBox.innerHTML = '<div style="text-align:center;color:var(--muted);font-size:13px;padding:16px 0;">该筛选下暂无焦点事件。</div>';
     } else {
       fBox.innerHTML = filtered.slice(0, 14).map(function(ev) {
-        var bCls = ev.status === 'rule_bear' ? 'chip-down' : (ev.status === 'rule_bull' ? 'chip-up' : (ev.status === 'releasing' ? 'chip-warn' : (ev.status === 'pending' ? 'chip-info' : 'chip-gold')));
-        var bTxt = ev.status === 'rule_bear' ? '偏空参考' : (ev.status === 'rule_bull' ? '偏多参考' : (ev.status === 'releasing' ? '公布窗口' : (ev.status === 'pending' ? '待公布' : '已公布')));
+        var bCls = ev.status === 'rule_bear' ? 'chip-down'
+          : (ev.status === 'rule_bull' ? 'chip-up'
+          : (ev.status === 'releasing' || ev.status === 'awaiting_data' ? 'chip-warn'
+          : (ev.status === 'pending' ? 'chip-info' : 'chip-gold')));
+        var bTxt = ev.status === 'rule_bear' ? '偏空参考'
+          : (ev.status === 'rule_bull' ? '偏多参考'
+          : (ev.status === 'releasing' ? '公布窗口'
+          : (ev.status === 'awaiting_data' ? '待回填'
+          : (ev.status === 'pending' ? '待公布' : '已公布'))));
         var timeTxt = ev.ts ? (formatShortDT(ev.ts) + ' · ' + formatCountdown(ev.ts - Date.now())) : '长期关注';
 
         var itemsHtml = '';
         if (Array.isArray(ev.items) && ev.items.length) {
-          itemsHtml = ev.items.map(function(ind) {
+          itemsHtml = ev.items.map(function(ind, indIdx) {
+            var isAwaiting = !ind.actual && (ev.status === 'releasing' || ev.status === 'awaiting_data');
             var tone = evalIndicatorTone(ind.title, ind.actual, ind.forecast, ind.rawImpact);
-            var tc = tone.code === 'rule_bear' ? 'chip-down' : (tone.code === 'rule_bull' ? 'chip-up' : (tone.code === 'pending' ? 'chip-info' : 'chip-gold'));
+            var tc = ind.actual
+              ? (tone.code === 'rule_bear' ? 'chip-down' : (tone.code === 'rule_bull' ? 'chip-up' : 'chip-gold'))
+              : (isAwaiting ? 'chip-warn' : 'chip-info');
+            var chipLabel = ind.actual ? tone.label : (isAwaiting ? '待回填' : '待公布');
+            var actualDisplay = ind.actual || (isAwaiting ? '待回填' : '待公布');
+            var srcTag = ind.actualSource ? ' <span style="font-size:10px;font-weight:600;color:var(--muted);">' + escapeHtml(ind.actualSource) + '</span>' : '';
+            var fillBtn = isAwaiting
+              ? '<button type="button" class="btn-xs" style="padding:2px 6px;font-size:11px;" data-fill-cal="' + escapeHtml(ev.id) + '" data-fill-idx="' + indIdx + '">补录</button>'
+              : '';
             return '<div class="ind-item">' +
-              '<div class="ind-top"><span>' + escapeHtml(ind.title) + '</span><span class="chip ' + tc + '">' + tone.label + '</span></div>' +
+              '<div class="ind-top"><span>' + escapeHtml(ind.title) + '</span><div style="display:flex;gap:4px;align-items:center;flex-shrink:0;"><span class="chip ' + tc + '">' + chipLabel + '</span>' + fillBtn + '</div></div>' +
               '<div class="ind-nums num">' +
-                '<div class="actual">今值<strong>' + escapeHtml(ind.actual || '待公布') + '</strong></div>' +
+                '<div class="actual">今值' + srcTag + '<strong>' + escapeHtml(actualDisplay) + '</strong></div>' +
                 '<div>预期<strong>' + escapeHtml(ind.forecast || '--') + '</strong></div>' +
                 '<div>前值<strong>' + escapeHtml(ind.prev || '--') + '</strong></div>' +
               '</div>' +
@@ -2465,7 +2630,6 @@
     var plotW = cssW - left - right;
     var plotH = cssH - top - bottom;
 
-    // Guide lines
     ctx.strokeStyle = 'rgba(37, 50, 74, 0.7)';
     ctx.lineWidth = 1;
     ctx.setLineDash([3, 3]);
@@ -2487,7 +2651,6 @@
       };
     });
 
-    // Area gradient
     var grad = ctx.createLinearGradient(0, top, 0, top + plotH);
     grad.addColorStop(0, 'rgba(245, 193, 86, 0.28)');
     grad.addColorStop(1, 'rgba(245, 193, 86, 0.01)');
@@ -2499,7 +2662,6 @@
     ctx.closePath();
     ctx.fill();
 
-    // Line
     ctx.strokeStyle = '#f5c156';
     ctx.lineWidth = 2.2;
     ctx.lineJoin = 'round';
@@ -2510,7 +2672,6 @@
     });
     ctx.stroke();
 
-    // Last point pulse
     var last = coords[coords.length - 1];
     ctx.fillStyle = 'rgba(245, 193, 86, 0.25)';
     ctx.beginPath(); ctx.arc(last.x, last.y, 7.5, 0, Math.PI * 2); ctx.fill();
@@ -2598,6 +2759,27 @@
     var closeId = e.target.getAttribute('data-close');
     if (closeId) { closeModal(closeId); return; }
     if (e.target.classList.contains('modal-mask')) { e.target.classList.remove('open'); return; }
+
+    var fillCal = e.target.closest('[data-fill-cal]');
+    if (fillCal) {
+      var gid = fillCal.getAttribute('data-fill-cal');
+      var fidx = Number(fillCal.getAttribute('data-fill-idx'));
+      var grp = (lastFocusGroups || []).find(function(x) { return x.id === gid; });
+      if (grp && grp.items && grp.items[fidx]) {
+        var ind = grp.items[fidx];
+        var val = window.prompt('补录「' + ind.title + '」的实际今值（例如 1.5%）：', ind.actual || '');
+        if (val !== null) {
+          ind.actual = safeStr(val);
+          ind.actualSource = ind.actual ? '手动补录' : '';
+          recomputeGroupStatus(grp, Date.now());
+          state.liveFocusCache = lastFocusGroups;
+          saveState();
+          renderAll();
+          showToast(ind.actual ? '已补录并更新状态' : '已清空该项今值');
+        }
+      }
+      return;
+    }
 
     var ff = e.target.closest('[data-ffilter]');
     if (ff) {
@@ -2919,7 +3101,6 @@
       priceTimer = setInterval(function() { syncPrices(false); }, state.pollInterval);
     }
     newsTimer = setInterval(function() { syncNewsAndFocus(false); }, 30000);
-    // Refresh countdown & relative time every 60s
     clockTimer = setInterval(function() { renderAll(); }, 60000);
   }
 
@@ -2934,7 +3115,6 @@
     if (activeTab === 'market') drawSparkline();
   });
 
-  // Restore focus filter pill highlight
   document.querySelectorAll('[data-ffilter]').forEach(function(b) {
     b.classList.toggle('active', b.getAttribute('data-ffilter') === state.focusFilter);
   });
