@@ -243,7 +243,7 @@
 
     /* Chart */
     canvas.spark {
-      width: 100%; height: 136px; display: block;
+      width: 100%; height: 142px; display: block;
       background: rgba(15, 21, 33, 0.7);
       border-radius: 12px; border: 1px solid rgba(37, 50, 74, 0.7);
     }
@@ -524,7 +524,7 @@
     <div class="topbar-main">
       <div class="brand">
         <div class="brand-mark">Au</div>
-        <div class="brand-title">黄金盯盘<span class="ver-pill">v3.1 焦点修复</span></div>
+        <div class="brand-title">黄金盯盘<span class="ver-pill">v3.2 进阶版</span></div>
       </div>
       <div class="top-btns">
         <button type="button" class="icon-pill-btn gold" id="installBtn" style="display:none;">安装App</button>
@@ -625,7 +625,10 @@
           我的积存金持仓
           <span class="chip chip-muted num" id="holdingWeightChip">100g</span>
         </div>
-        <button type="button" class="btn-xs" id="openHoldingBtn">编辑持仓</button>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button type="button" class="btn-xs" id="togglePrivacyBtn">隐藏金额</button>
+          <button type="button" class="btn-xs" id="openHoldingBtn">编辑</button>
+        </div>
       </div>
 
       <div class="grid-2" style="margin-bottom:10px;">
@@ -691,13 +694,13 @@
         <button type="button" class="btn-xs" id="unlockAllTiersBtn">全部恢复自动</button>
       </div>
       <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">
-        触发按银行实时卖出价/买入价判定，差价已包含银行双边点差。点击任意档位可微调并锁定。
+        触发按银行实时卖出价/买入价判定，差价已包含银行双边点差。点击任意档位可微调、锁定或一键填入记账。
       </div>
       <div id="tierListContainer"></div>
     </section>
 
     <!-- T-Trade Ledger -->
-    <section class="card">
+    <section class="card" id="ledgerCard">
       <div class="card-head">
         <div class="card-title">倒T记账与摊薄计算</div>
         <span class="chip chip-gold num" id="totalTProfitChip">累计净利 ¥0</span>
@@ -868,6 +871,17 @@
       <input type="number" step="1" min="10" max="80" class="input-ctrl num" id="minSpreadInput" />
     </div>
 
+    <div class="switch-row" style="margin-bottom:12px;">
+      <div>
+        <div style="font-size:13.5px;font-weight:700;">到价震动与提示音提醒</div>
+        <div style="font-size:11.5px;color:var(--muted);">触发高抛/低接目标时提醒（同档位10分钟冷却）</div>
+      </div>
+      <label class="toggle">
+        <input type="checkbox" id="priceAlertToggle" />
+        <span class="toggle-slider"></span>
+      </label>
+    </div>
+
     <div class="grid-2" style="margin-bottom:10px;">
       <button type="button" class="btn-ghost" id="openDiagFromSettingsBtn">通道测速诊断</button>
       <button type="button" class="btn-ghost" id="openBackupFromSettingsBtn">跨设备备份/导入</button>
@@ -945,10 +959,11 @@
       <label>操作克重（克）</label>
       <input type="number" step="1" class="input-ctrl num" id="editTierGrams" />
     </div>
-    <div class="grid-2">
+    <div class="grid-2" style="margin-bottom:8px;">
       <button type="button" class="btn-primary" id="saveTierLockBtn">保存并锁定</button>
       <button type="button" class="btn-ghost" id="unlockTierBtn">恢复自动计算</button>
     </div>
+    <button type="button" class="btn-ghost" id="quickFillLedgerBtn" style="border-color:var(--gold-line);color:var(--gold);">填入下方倒T记账</button>
   </div>
 </div>
 
@@ -1059,6 +1074,8 @@
       pollInterval: 10000,
       autoStrategy: true,
       autoMinSpread: 22,
+      hideHoldings: false,
+      priceAlertEnabled: true,
       xauPrice: null,
       xauPrevClose: null,
       usdcnh: null,
@@ -1083,8 +1100,8 @@
   var cachedNews = [];
   var seenNewsIds = new Set();
   var unreadNews = 0;
-  var lastFocusGroups = [];
-  var focusSourceMode = 'pending'; // 'calendar' | 'news_fallback' | 'cache' | 'pending'
+  var lastFocusGroups = Array.isArray(state.liveFocusCache) ? state.liveFocusCache : [];
+  var focusSourceMode = lastFocusGroups.length ? 'cache' : 'pending';
   var newsSearchTerm = '';
   var diagLogs = {};
   var jpSeq = 0;
@@ -1099,6 +1116,7 @@
   var lastNewsSyncAt = null;
   var lastFocusSyncAt = null;
   var cachedAnalytics = null;
+  var alertCooldownMap = {};
 
   function loadState() {
     var base = createDefaultState();
@@ -1133,15 +1151,18 @@
     if (!Array.isArray(merged.liveFocusCache)) merged.liveFocusCache = [];
     if (!merged.tierOverrides || typeof merged.tierOverrides !== 'object') merged.tierOverrides = {};
     if (typeof merged.autoStrategy !== 'boolean') merged.autoStrategy = true;
+    if (typeof merged.hideHoldings !== 'boolean') merged.hideHoldings = false;
+    if (typeof merged.priceAlertEnabled !== 'boolean') merged.priceAlertEnabled = true;
     if (!(Number(merged.autoMinSpread) >= 10)) merged.autoMinSpread = 22;
     if (Array.isArray(merged.sparkPoints)) {
+      var cutoff = Date.now() - 24 * 3600000;
       merged.sparkPoints = merged.sparkPoints.map(function(pt, idx, arr) {
         if (typeof pt === 'number' && isFinite(pt)) {
           return { t: Date.now() - (arr.length - idx) * 60000, v: pt };
         }
         if (pt && typeof pt.v === 'number' && isFinite(pt.v)) return pt;
         return null;
-      }).filter(Boolean).slice(-60);
+      }).filter(function(pt) { return pt && (!pt.t || pt.t >= cutoff); }).slice(-60);
     } else {
       merged.sparkPoints = [];
     }
@@ -1166,6 +1187,38 @@
     toastTimer = setTimeout(function() { el.classList.remove('show'); }, 2400);
   }
 
+  function maskText(str) {
+    return state.hideHoldings ? '****' : str;
+  }
+
+  function triggerPriceAlert(key, message) {
+    if (!state.priceAlertEnabled) return;
+    var nowMs = Date.now();
+    if (alertCooldownMap[key] && (nowMs - alertCooldownMap[key] < 10 * 60000)) return;
+    alertCooldownMap[key] = nowMs;
+    showToast(message);
+    try {
+      if (navigator.vibrate) navigator.vibrate([120, 70, 120]);
+    } catch (e) {}
+    try {
+      var AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) {
+        var ac = new AudioCtx();
+        var osc = ac.createOscillator();
+        var gain = ac.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = 880;
+        gain.gain.setValueAtTime(0.06, ac.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.25);
+        osc.connect(gain);
+        gain.connect(ac.destination);
+        osc.start();
+        osc.stop(ac.currentTime + 0.26);
+        setTimeout(function() { try { ac.close(); } catch (e) {} }, 400);
+      }
+    } catch (e) {}
+  }
+
   function fmt(n, dec) {
     var d = typeof dec === 'number' ? dec : 2;
     if (n === null || n === undefined || !isFinite(Number(n))) return '--';
@@ -1184,6 +1237,12 @@
     var hh = String(d.getHours()).padStart(2, '0');
     var mi = String(d.getMinutes()).padStart(2, '0');
     return mm + '-' + dd + ' ' + hh + ':' + mi;
+  }
+
+  function formatHM(ts) {
+    var d = new Date(ts);
+    if (isNaN(d.getTime())) return '--:--';
+    return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
   }
 
   function formatCountdown(diffMs) {
@@ -1437,16 +1496,19 @@
         }
 
         if (state.xauPrice && state.usdcnh) {
+          var nowMs = Date.now();
+          var cutoff = nowMs - 24 * 3600000;
+          state.sparkPoints = state.sparkPoints.filter(function(pt) { return pt && pt.t >= cutoff; });
           var cnNow = Number(((state.xauPrice * state.usdcnh / OZ_TO_GRAM) + Number(state.domesticPremium || 0)).toFixed(2));
           var lastPt = state.sparkPoints.length ? state.sparkPoints[state.sparkPoints.length - 1] : null;
-          if (!lastPt || Math.abs(lastPt.v - cnNow) >= 0.02 || (Date.now() - lastPt.t) > 60000 || manual) {
-            state.sparkPoints.push({ t: Date.now(), v: cnNow });
+          if (!lastPt || Math.abs(lastPt.v - cnNow) >= 0.02 || (nowMs - lastPt.t) > 60000) {
+            state.sparkPoints.push({ t: nowMs, v: cnNow });
             if (state.sparkPoints.length > 60) state.sparkPoints.shift();
           }
         }
 
         saveState();
-        renderAll();
+        renderAll(true);
       } finally {
         isSyncingPrice = false;
         if (icon) icon.classList.remove('spin');
@@ -1454,7 +1516,7 @@
     })();
   }
 
-  // News Sources (v3.1: global-channel expanded to 80 to cover earlier central bank announcements)
+  // News Sources
   function pullWallstreetCN() {
     var t0 = performance.now();
     return Promise.all([
@@ -1566,7 +1628,6 @@
     return (s === '--' || s === 'null' || s === 'undefined') ? '' : s;
   }
 
-  // v3.1: Honest group status helper (never marks missing-actual past events as 'done')
   function recomputeGroupStatus(g, nowMs) {
     var items = Array.isArray(g.items) ? g.items : [];
     var filled = items.filter(function(i) { return Boolean(i.actual); });
@@ -1594,7 +1655,6 @@
     return base;
   }
 
-  // v3.1: News backfill & strict rate extractor for central bank decisions
   function getEventMatchInfo(g) {
     var title = g.title || '';
     var country = g.country || '';
@@ -1618,12 +1678,12 @@
     return { requireAny: kws.length ? kws : [title.slice(0, 6)], countryRequired: Boolean(country && country !== '全球'), isRate: isRate };
   }
 
-  function isConfirmedRateNews(text) {
+  function isConfirmedMacroNews(text) {
     var stripped = String(text || '').replace(/(?:符合|高于|低于|不及|超出|超|弱于|强于)(?:市场)?预期/g, '');
     if (/(?:预计|预期|前瞻|看点|料将|或将|可能将|有望|若加息|若降息)/.test(stripped)) {
       return false;
     }
-    return /(?:宣布|决定|将.{0,24}(?:上调|下调|提高|调升|调降|降低|维持)|正式|公布)/.test(stripped);
+    return /(?:宣布|决定|将.{0,24}(?:上调|下调|提高|调升|调降|降低|维持)|正式|公布|录得|实际值)/.test(stripped);
   }
 
   function extractRateFromNewsText(text) {
@@ -1643,6 +1703,36 @@
           return m[1].replace(/\s+/g, '');
         }
       }
+    }
+    return '';
+  }
+
+  // v3.2: Extend news backfill extraction to PCE / CPI / PPI / Retail / PMI
+  function extractMetricFromNewsText(text, indTitle) {
+    if (!text || !indTitle) return '';
+    var clean = String(text).replace(/％/g, '%');
+    var isCore = indTitle.indexOf('核心') !== -1;
+    var isYoY = /年率|同比/.test(indTitle);
+    var isMoM = /月率|环比/.test(indTitle);
+    var isPmi = indTitle.indexOf('PMI') !== -1;
+    var token = '';
+    if (indTitle.indexOf('PCE') !== -1) token = 'PCE';
+    else if (indTitle.indexOf('CPI') !== -1) token = 'CPI';
+    else if (indTitle.indexOf('PPI') !== -1) token = 'PPI';
+    else if (indTitle.indexOf('零售') !== -1) token = '零售';
+    else if (isPmi) token = 'PMI';
+    if (!token || clean.indexOf(token) === -1) return '';
+    if (isCore && clean.indexOf('核心') === -1) return '';
+    if (isYoY && !/(?:年率|同比)/.test(clean)) return '';
+    if (isMoM && !/(?:月率|环比)/.test(clean)) return '';
+
+    var re = isPmi
+      ? /PMI[^。；\n]{0,20}?(?:录得|为|公布值|报)\s*([0-9]+(?:\.[0-9]+)?)/
+      : new RegExp(token + '[^。；\\n]{0,22}?(?:录得|为|公布值|报)\\s*([+-]?[0-9]+(?:\\.[0-9]+)?%)');
+    var m = clean.match(re);
+    if (m && m[1]) {
+      var v = parseFloat(m[1]);
+      if (isPmi ? (v >= 20 && v <= 85) : (v >= -30 && v <= 50)) return m[1];
     }
     return '';
   }
@@ -1688,25 +1778,42 @@
           return true;
         });
         if (candidates.length > 0) {
-          var rateHit = null;
-          var extractedRate = '';
-          if (info.isRate && Array.isArray(g.items)) {
-            for (var i = 0; i < candidates.length; i++) {
-              if (isConfirmedRateNews(candidates[i].text)) {
-                var r = extractRateFromNewsText(candidates[i].text);
-                if (r) { rateHit = candidates[i]; extractedRate = r; break; }
+          var bestHit = null;
+          if (Array.isArray(g.items)) {
+            if (info.isRate) {
+              var extractedRate = '';
+              for (var i = 0; i < candidates.length; i++) {
+                if (isConfirmedMacroNews(candidates[i].text)) {
+                  var r = extractRateFromNewsText(candidates[i].text);
+                  if (r) { bestHit = candidates[i]; extractedRate = r; break; }
+                }
               }
-            }
-            if (extractedRate) {
+              if (extractedRate) {
+                g.items.forEach(function(ind) {
+                  if (!ind.actual && /利率|LPR/.test(ind.title)) {
+                    ind.actual = extractedRate;
+                    ind.actualSource = '快讯提取';
+                  }
+                });
+              }
+            } else {
               g.items.forEach(function(ind) {
-                if (!ind.actual && /利率|LPR/.test(ind.title)) {
-                  ind.actual = extractedRate;
-                  ind.actualSource = '快讯提取';
+                if (ind.actual) return;
+                for (var j = 0; j < candidates.length; j++) {
+                  if (isConfirmedMacroNews(candidates[j].text)) {
+                    var mv = extractMetricFromNewsText(candidates[j].text, ind.title);
+                    if (mv) {
+                      ind.actual = mv;
+                      ind.actualSource = '快讯提取';
+                      if (!bestHit) bestHit = candidates[j];
+                      break;
+                    }
+                  }
                 }
               });
             }
           }
-          var pick = rateHit || candidates[0];
+          var pick = bestHit || candidates[0];
           var snippet = pick.text.length > 90 ? pick.text.slice(0, 90) + '...' : pick.text;
           g.latestNews = formatShortDT(pick.ts) + ' · ' + snippet;
         }
@@ -1761,7 +1868,6 @@
         return (ev.importance >= 3 && isMajorC) || (ev.importance >= 2 && isMajorC && isKeyW) || (isMajorC && isKeyW && ev.importance === 0);
       });
 
-      // Deduplicate by merging fields so non-empty actual values are never discarded
       var dedupMap = new Map();
       filtered.forEach(function(ev) {
         var dk = ev.country + '|' + ev.title + '|' + Math.round(ev.ts / 3600000);
@@ -1794,7 +1900,6 @@
       var nowMs = Date.now();
       var withActualCount = 0;
       var groups = Array.from(groupsMap.values()).map(function(g) {
-        // Prioritize indicators that already have actual values before slicing to 4
         g.items.sort(function(a, b) {
           var ha = a.actual ? 1 : 0;
           var hb = b.actual ? 1 : 0;
@@ -1902,7 +2007,7 @@
           }
         }
 
-        renderAll();
+        renderAll(false);
       } finally {
         isSyncingNews = false;
       }
@@ -2138,6 +2243,7 @@
 
     var signal = { cls: 'is-warn', badge: '待同步', text: '正在拉取最新金价与宏观日历...', sub: '点击右上角“同步”重试。' };
     var disciplines = [];
+    var alertHit = null;
     if (hasLive) {
       var hitSell = tiers.find(function(t) { return t.hitSell; });
       var hitBuy = tiers.find(function(t) { return t.hitBuy; });
@@ -2150,6 +2256,7 @@
           text: '银行卖出价 ¥' + fmt(bankSell, 2) + ' 已触及【' + hitSell.name + '】目标 ¥' + hitSell.sell + '，可分批减仓约 ' + hitSell.grams + 'g。',
           sub: eventHint
         };
+        alertHit = { key: 'sell_' + hitSell.id, msg: '高抛到价：' + hitSell.name + ' ¥' + hitSell.sell };
       } else if (inEventWindow) {
         signal = {
           cls: 'is-warn',
@@ -2171,6 +2278,7 @@
           text: '银行买入价 ¥' + fmt(bankBuy, 2) + ' 已进入【' + hitBuy.name + '】低接区 ¥' + hitBuy.buy + '（仅限已高抛资金回补）。',
           sub: eventHint
         };
+        alertHit = { key: 'buy_' + hitBuy.id, msg: '低接到价：' + hitBuy.name + ' ¥' + hitBuy.buy };
       } else {
         signal = {
           cls: regime.key === 'rally' ? 'is-sell' : '',
@@ -2190,7 +2298,7 @@
         },
         {
           cls: regime.key === 'breakdown' || regime.key === 'weak_chop' ? 'down' : '',
-          html: '<strong>2. 仓位纪律：</strong>当前状态为 <strong>' + regime.label + '</strong>。持仓 ' + fmt(grams, 0) + 'g ' + (regime.key === 'breakdown' || regime.key === 'weak_chop' ? '建议未高抛绝不主动加仓，耐心等反抽至 ¥' + t0Ref.sell + ' 一线试 T。' : '按 5 档阶梯挂单，避免情绪化一把梭卖飞。')
+          html: '<strong>2. 仓位纪律：</strong>当前状态为 <strong>' + regime.label + '</strong>。持仓 ' + maskText(fmt(grams, 0) + 'g') + ' ' + (regime.key === 'breakdown' || regime.key === 'weak_chop' ? '建议未高抛绝不主动加仓，耐心等反抽至 ¥' + t0Ref.sell + ' 一线试 T。' : '按 5 档阶梯挂单，避免情绪化一把梭卖飞。')
         },
         {
           cls: '',
@@ -2234,6 +2342,7 @@
       pBull: pBull, pRange: pRange, pBear: pBear,
       scenarios: scenarios,
       signal: signal,
+      alertHit: alertHit,
       disciplines: disciplines
     };
   }
@@ -2264,7 +2373,7 @@
   }
 
   // Render All Sections
-  function renderAll() {
+  function renderAll(checkAlert) {
     var ctx = computeAnalytics();
     cachedAnalytics = ctx;
     renderMarketTab(ctx);
@@ -2272,6 +2381,9 @@
     renderFocusAndNewsTab(ctx);
     renderForecastTab(ctx);
     drawSparkline();
+    if (checkAlert && ctx.alertHit) {
+      triggerPriceAlert(ctx.alertHit.key, ctx.alertHit.msg);
+    }
   }
 
   function renderMarketTab(ctx) {
@@ -2327,12 +2439,14 @@
     document.getElementById('liveSignalText').textContent = ctx.signal.text;
     document.getElementById('liveSignalSub').textContent = ctx.signal.sub;
 
-    document.getElementById('holdingWeightChip').textContent = fmt(ctx.grams, 0) + 'g';
+    document.getElementById('togglePrivacyBtn').textContent = state.hideHoldings ? '显示金额' : '隐藏金额';
+    document.getElementById('holdingWeightChip').textContent = maskText(fmt(ctx.grams, 0) + 'g');
     var pnlEl = document.getElementById('floatPnlText');
     if (ctx.floatPnl !== null) {
-      pnlEl.textContent = (ctx.floatPnl >= 0 ? '+' : '-') + '¥' + fmt(Math.abs(ctx.floatPnl), 0);
-      pnlEl.className = 'stat-val num ' + (ctx.floatPnl >= 0 ? 'c-up' : 'c-down');
-      document.getElementById('mktValText').textContent = '市值 ¥' + fmt(ctx.mktVal, 0);
+      var pnlRaw = (ctx.floatPnl >= 0 ? '+' : '-') + '¥' + fmt(Math.abs(ctx.floatPnl), 0);
+      pnlEl.textContent = maskText(pnlRaw);
+      pnlEl.className = 'stat-val num ' + (state.hideHoldings ? 'c-muted' : (ctx.floatPnl >= 0 ? 'c-up' : 'c-down'));
+      document.getElementById('mktValText').textContent = '市值 ' + maskText('¥' + fmt(ctx.mktVal, 0));
       document.getElementById('gapToEvenText').textContent = '距回本 ' + (ctx.gapToEven >= 0 ? '+' : '-') + '¥' + fmt(Math.abs(ctx.gapToEven), 2) + '/g';
     } else {
       pnlEl.textContent = '--';
@@ -2340,8 +2454,10 @@
       document.getElementById('mktValText').textContent = '等待金价同步';
       document.getElementById('gapToEvenText').textContent = '距回本 --';
     }
-    document.getElementById('dilutedAvgText').textContent = '¥' + fmt(ctx.dilutedAvg, 2);
-    document.getElementById('origCostLine').textContent = '原始均价 ¥' + fmt(ctx.origAvg, 2) + ' · 总本金 ¥' + fmt(ctx.totalCost, 0);
+    document.getElementById('dilutedAvgText').textContent = maskText('¥' + fmt(ctx.dilutedAvg, 2));
+    document.getElementById('origCostLine').textContent = state.hideHoldings
+      ? '隐私模式已开启 · 仅展示回本进度'
+      : ('原始均价 ¥' + fmt(ctx.origAvg, 2) + ' · 总本金 ¥' + fmt(ctx.totalCost, 0));
     document.getElementById('recoveryPctText').textContent = ctx.cnRef !== null ? (fmt(ctx.recoveryPct, 2) + '%') : '--%';
     document.getElementById('recoveryBar').style.width = (ctx.cnRef !== null ? ctx.recoveryPct : 0) + '%';
   }
@@ -2373,7 +2489,7 @@
         return '<div class="' + cardCls + '" data-tier-idx="' + idx + '">' +
           '<div class="tier-head">' +
             '<strong style="font-size:14.5px;color:' + (t.isFront ? 'var(--gold)' : 'var(--text)') + ';">' + escapeHtml(t.name) + '</strong>' +
-            '<div style="display:flex;gap:5px;align-items:center;">' + statusChip + '<span class="chip chip-info num">' + t.grams + 'g</span></div>' +
+            '<div style="display:flex;gap:5px;align-items:center;">' + statusChip + '<span class="chip chip-info num">' + maskText(t.grams + 'g') + '</span></div>' +
           '</div>' +
           '<div class="tier-flow num">' +
             '<div><div class="stat-label">高抛卖出价</div><div class="tier-end-val c-up">¥' + fmt(t.sell, 1) + '</div></div>' +
@@ -2383,13 +2499,13 @@
           '<div class="prog-track" style="height:6px;margin:8px 0 6px;"><div class="prog-fill ' + (t.hitSell ? 'up' : '') + '" style="width:' + t.nearPct + '%;"></div></div>' +
           '<div class="tier-foot num">' +
             '<span>' + distTxt + ' · 约 $' + fmt(t.usdEquiv, 0) + '/oz</span>' +
-            '<span class="c-gold">预估净赚 ¥' + fmt(t.estProfit, 0) + '</span>' +
+            '<span class="c-gold">预估净赚 ' + maskText('¥' + fmt(t.estProfit, 0)) + '</span>' +
           '</div>' +
         '</div>';
       }).join('');
     }
 
-    document.getElementById('totalTProfitChip').textContent = '累计净利 ¥' + fmt(ctx.totalTProfit, 2);
+    document.getElementById('totalTProfitChip').textContent = '累计净利 ' + maskText('¥' + fmt(ctx.totalTProfit, 2));
     var histEl = document.getElementById('tradeHistoryContainer');
     if (!state.trades.length) {
       histEl.innerHTML = '<div style="text-align:center;color:var(--muted);font-size:13px;padding:6px 0;">暂无成交记录，做完一笔可在此记账摊薄均价。</div>';
@@ -2397,11 +2513,11 @@
       histEl.innerHTML = state.trades.map(function(tr, idx) {
         return '<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 11px;background:var(--surface-2);border-radius:10px;margin-bottom:7px;">' +
           '<div>' +
-            '<div class="num" style="font-size:13.5px;font-weight:700;">卖 ¥' + tr.sell + ' → 接 ¥' + tr.buy + ' · ' + tr.grams + 'g</div>' +
+            '<div class="num" style="font-size:13.5px;font-weight:700;">卖 ¥' + tr.sell + ' → 接 ¥' + tr.buy + ' · ' + maskText(tr.grams + 'g') + '</div>' +
             '<div style="font-size:11.5px;color:var(--muted);">' + escapeHtml(tr.date) + '</div>' +
           '</div>' +
           '<div style="display:flex;align-items:center;gap:8px;">' +
-            '<strong class="num ' + (tr.profit >= 0 ? 'c-up' : 'c-down') + '">' + (tr.profit >= 0 ? '+' : '-') + '¥' + fmt(Math.abs(tr.profit), 2) + '</strong>' +
+            '<strong class="num ' + (tr.profit >= 0 ? 'c-up' : 'c-down') + '">' + maskText((tr.profit >= 0 ? '+' : '-') + '¥' + fmt(Math.abs(tr.profit), 2)) + '</strong>' +
             '<button type="button" class="btn-xs" data-del-trade="' + idx + '">删</button>' +
           '</div>' +
         '</div>';
@@ -2410,7 +2526,7 @@
   }
 
   function renderFocusAndNewsTab(ctx) {
-    var syncTxt = lastFocusSyncAt ? ('同步于 ' + lastFocusSyncAt.slice(0, 5)) : '等待同步';
+    var syncTxt = lastFocusSyncAt ? ('同步于 ' + lastFocusSyncAt.slice(0, 5)) : (focusSourceMode === 'cache' ? '本地缓存' : '等待同步');
     document.getElementById('focusSyncTime').textContent = syncTxt;
     var srcChip = document.getElementById('focusSourceChip');
     srcChip.textContent = focusSourceMode === 'calendar' ? '宏观日历+快讯' : (focusSourceMode === 'news_fallback' ? '快讯自动聚合' : (focusSourceMode === 'cache' ? '本地日历缓存' : '连接中'));
@@ -2592,13 +2708,13 @@
     }
   }
 
-  // Sharp High-DPR Sparkline
+  // Sharp High-DPR Sparkline with time axis labels
   function drawSparkline() {
     var canvas = document.getElementById('sparkCanvas');
     if (!canvas) return;
     var rect = canvas.getBoundingClientRect();
     var cssW = Math.max(260, Math.round(rect.width || canvas.parentElement.clientWidth - 30));
-    var cssH = 136;
+    var cssH = 142;
     var dpr = Math.min(3, window.devicePixelRatio || 1);
     canvas.width = Math.round(cssW * dpr);
     canvas.height = Math.round(cssH * dpr);
@@ -2626,7 +2742,7 @@
     var span = max - min || 1;
     metaEl.textContent = '高 ¥' + fmt(rawMax, 2) + ' · 低 ¥' + fmt(rawMin, 2) + ' (' + pts.length + '点)';
 
-    var left = 10, right = 10, top = 18, bottom = 20;
+    var left = 10, right = 10, top = 16, bottom = 26;
     var plotW = cssW - left - right;
     var plotH = cssH - top - bottom;
 
@@ -2637,6 +2753,14 @@
       ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(cssW - right, y); ctx.stroke();
     });
     ctx.setLineDash([]);
+
+    // Time labels along bottom
+    ctx.fillStyle = '#8fa1bd';
+    ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText(formatHM(pts[0].t), left, cssH - 7);
+    ctx.textAlign = 'right';
+    ctx.fillText(formatHM(pts[pts.length - 1].t), cssW - right, cssH - 7);
 
     if (pts.length === 1) {
       ctx.fillStyle = '#f5c156';
@@ -2774,7 +2898,7 @@
           recomputeGroupStatus(grp, Date.now());
           state.liveFocusCache = lastFocusGroups;
           saveState();
-          renderAll();
+          renderAll(false);
           showToast(ind.actual ? '已补录并更新状态' : '已清空该项今值');
         }
       }
@@ -2810,7 +2934,7 @@
     if (delTr) {
       state.trades.splice(Number(delTr.getAttribute('data-del-trade')), 1);
       saveState();
-      renderAll();
+      renderAll(false);
       showToast('已删除该笔记录');
       return;
     }
@@ -2861,18 +2985,25 @@
     showToast('正在同步行情、焦点与快讯');
   });
 
+  document.getElementById('togglePrivacyBtn').addEventListener('click', function() {
+    state.hideHoldings = !state.hideHoldings;
+    saveState();
+    renderAll(false);
+    showToast(state.hideHoldings ? '已隐藏持仓金额' : '已显示持仓金额');
+  });
+
   document.getElementById('bankQuickSelect').value = state.bank;
   document.getElementById('bankQuickSelect').addEventListener('change', function(e) {
     state.bank = e.target.value;
     saveState();
-    renderAll();
+    renderAll(false);
     showToast('已切换至' + BANK_SPREADS[state.bank].name);
   });
 
   document.getElementById('autoStrategyToggle').addEventListener('change', function(e) {
     state.autoStrategy = e.target.checked;
     saveState();
-    renderAll();
+    renderAll(false);
     showToast(state.autoStrategy ? '已开启策略跟随盘面自动更新' : '已切换为手动模式');
   });
 
@@ -2880,7 +3011,7 @@
     state.tierOverrides = {};
     state.autoStrategy = true;
     saveState();
-    renderAll();
+    renderAll(false);
     showToast('全部档位已恢复自动计算');
   });
 
@@ -2890,17 +3021,19 @@
     document.getElementById('pollSelect').value = String(state.pollInterval);
     document.getElementById('xauSourceSelect').value = state.xauSourcePref;
     document.getElementById('minSpreadInput').value = state.autoMinSpread;
+    document.getElementById('priceAlertToggle').checked = Boolean(state.priceAlertEnabled);
     openModal('settingsModal');
   });
 
   document.getElementById('saveSettingsBtn').addEventListener('click', function() {
     state.pollInterval = Number(document.getElementById('pollSelect').value);
     state.xauSourcePref = document.getElementById('xauSourceSelect').value;
+    state.priceAlertEnabled = document.getElementById('priceAlertToggle').checked;
     var ms = Number(document.getElementById('minSpreadInput').value);
     if (ms >= 10 && ms <= 80) state.autoMinSpread = ms;
     saveState();
     restartTimers();
-    renderAll();
+    renderAll(false);
     closeModal('settingsModal');
     showToast('设置已保存');
   });
@@ -2937,7 +3070,7 @@
       var parsed = JSON.parse(document.getElementById('backupTextarea').value.trim());
       state = normalizeLoadedState(createDefaultState(), parsed);
       saveState();
-      renderAll();
+      renderAll(false);
       closeModal('backupModal');
       showToast('导入成功');
     } catch (e) {
@@ -2949,7 +3082,7 @@
     if (!confirm('确认将本机持仓与设置重置为脱敏示例数据吗？')) return;
     state = createDefaultState();
     saveState();
-    renderAll();
+    renderAll(false);
     closeModal('settingsModal');
     showToast('已重置为示例数据');
   });
@@ -2966,7 +3099,7 @@
     if (!(val > 200) || ctx.rawRmbPerG === null) { showToast('请先等待行情连接成功'); return; }
     state.domesticPremium = Number((val - ctx.rawRmbPerG).toFixed(2));
     saveState();
-    renderAll();
+    renderAll(false);
     closeModal('calibModal');
     showToast('溢价基差已锁定为 ' + (state.domesticPremium >= 0 ? '+' : '') + '¥' + state.domesticPremium);
   });
@@ -2974,7 +3107,7 @@
   document.getElementById('resetCalibBtn').addEventListener('click', function() {
     state.domesticPremium = 0;
     saveState();
-    renderAll();
+    renderAll(false);
     closeModal('calibModal');
     showToast('溢价已清零');
   });
@@ -2991,7 +3124,7 @@
     if (!(g > 0 && c > 0)) { showToast('请输入有效克重与总成本'); return; }
     state.holdings = { grams: g, totalCost: c };
     saveState();
-    renderAll();
+    renderAll(false);
     closeModal('holdingModal');
     showToast('持仓已保存至本地');
   });
@@ -3005,7 +3138,7 @@
     if (!(sell > 0 && buy > 0 && grams > 0)) { showToast('请填写完整数值'); return; }
     state.tierOverrides[tpl.id] = { locked: true, sell: sell, buy: buy, grams: grams };
     saveState();
-    renderAll();
+    renderAll(false);
     closeModal('tierModal');
     showToast('已锁定 ' + tpl.name);
   });
@@ -3015,9 +3148,20 @@
     var tpl = TIER_TEMPLATES[idx];
     delete state.tierOverrides[tpl.id];
     saveState();
-    renderAll();
+    renderAll(false);
     closeModal('tierModal');
     showToast(tpl.name + ' 已恢复自动');
+  });
+
+  document.getElementById('quickFillLedgerBtn').addEventListener('click', function() {
+    document.getElementById('tSellInput').value = document.getElementById('editTierSell').value;
+    document.getElementById('tBuyInput').value = document.getElementById('editTierBuy').value;
+    document.getElementById('tGramsInput').value = document.getElementById('editTierGrams').value;
+    updateLedgerPreview();
+    closeModal('tierModal');
+    var lc = document.getElementById('ledgerCard');
+    if (lc && lc.scrollIntoView) lc.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    showToast('已填入倒T记账，确认成交后点保存');
   });
 
   ['tSellInput', 'tBuyInput', 'tGramsInput'].forEach(function(id) {
@@ -3038,7 +3182,7 @@
     document.getElementById('tGramsInput').value = '';
     updateLedgerPreview();
     saveState();
-    renderAll();
+    renderAll(false);
     showToast('已记账并更新摊薄均价');
   });
 
@@ -3068,7 +3212,7 @@
       state.customFocus.unshift({ id: 'cf_' + Date.now(), title: title, keywords: kws, ts: ts, note: note });
     }
     saveState();
-    renderAll();
+    renderAll(false);
     closeModal('focusModal');
     showToast('自建焦点已保存');
   });
@@ -3077,7 +3221,7 @@
     var id = document.getElementById('editFocusId').value;
     state.customFocus = state.customFocus.filter(function(x) { return x.id !== id; });
     saveState();
-    renderAll();
+    renderAll(false);
     closeModal('focusModal');
     showToast('已删除自建焦点');
   });
@@ -3101,7 +3245,7 @@
       priceTimer = setInterval(function() { syncPrices(false); }, state.pollInterval);
     }
     newsTimer = setInterval(function() { syncNewsAndFocus(false); }, 30000);
-    clockTimer = setInterval(function() { renderAll(); }, 60000);
+    clockTimer = setInterval(function() { renderAll(false); }, 60000);
   }
 
   document.addEventListener('visibilitychange', function() {
@@ -3121,7 +3265,7 @@
 
   // Boot
   registerSW();
-  renderAll();
+  renderAll(false);
   restartTimers();
   setTimeout(function() { syncPrices(true); }, 120);
   setTimeout(function() { syncNewsAndFocus(true); }, 320);
