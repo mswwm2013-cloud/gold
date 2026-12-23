@@ -153,6 +153,7 @@
     }
     .btn-xs:active { opacity: 0.72; }
     .btn-xs.gold { background: var(--gold-soft); border-color: var(--gold-line); color: var(--gold); }
+    .btn-xs.down { background: var(--down-soft); border-color: rgba(47,209,139,0.4); color: var(--down); }
     .btn-xs.active { background: var(--gold); border-color: var(--gold); color: #191103; }
 
     /* Hero Signal Banner */
@@ -305,7 +306,22 @@
     .tier-arrow { font-size: 12px; color: var(--gold); text-align: center; font-weight: 700; }
     .tier-foot {
       margin-top: 8px; display: flex; align-items: center; justify-content: space-between;
-      font-size: 12px; color: var(--muted); gap: 8px; flex-wrap: wrap;
+      font-size: 12px; color: var(--muted); gap: 6px; flex-wrap: wrap;
+    }
+    .tier-subhint {
+      margin-top: 5px; font-size: 11.5px; color: var(--warn);
+      background: rgba(255, 164, 74, 0.08); border-radius: 7px; padding: 4px 8px;
+    }
+
+    /* Open T-Legs Box */
+    .open-leg-box {
+      background: rgba(47, 209, 139, 0.07);
+      border: 1px solid rgba(47, 209, 139, 0.35);
+      border-radius: 12px; padding: 10px 11px; margin-bottom: 10px;
+    }
+    .open-leg-box.chase-warn {
+      background: rgba(255, 100, 100, 0.08);
+      border-color: rgba(255, 100, 100, 0.42);
     }
 
     /* Live Ledger Preview */
@@ -524,7 +540,7 @@
     <div class="topbar-main">
       <div class="brand">
         <div class="brand-mark">Au</div>
-        <div class="brand-title">黄金盯盘<span class="ver-pill">v3.2 进阶版</span></div>
+        <div class="brand-title">黄金盯盘<span class="ver-pill">v3.3 策略精进</span></div>
       </div>
       <div class="top-btns">
         <button type="button" class="icon-pill-btn gold" id="installBtn" style="display:none;">安装App</button>
@@ -624,6 +640,7 @@
         <div class="card-title">
           我的积存金持仓
           <span class="chip chip-muted num" id="holdingWeightChip">100g</span>
+          <span class="chip chip-down num" id="openLegBadge" style="display:none;">在途 0g</span>
         </div>
         <div style="display:flex;gap:6px;align-items:center;">
           <button type="button" class="btn-xs" id="togglePrivacyBtn">隐藏金额</button>
@@ -677,7 +694,7 @@
       <div class="switch-row">
         <div>
           <div style="font-size:14px;font-weight:700;">策略跟随盘面自动更新</div>
-          <div style="font-size:12px;color:var(--muted);">自动按实时中枢、汇率与波动调整未锁定档位</div>
+          <div style="font-size:12px;color:var(--muted);">自动保留35%保底底仓 · 数据窗口防插针加宽</div>
         </div>
         <label class="toggle">
           <input type="checkbox" id="autoStrategyToggle" checked />
@@ -690,21 +707,27 @@
 
     <section class="card">
       <div class="card-head">
-        <div class="card-title">5档分批倒T执行表</div>
-        <button type="button" class="btn-xs" id="unlockAllTiersBtn">全部恢复自动</button>
+        <div class="card-title">
+          5档分批倒T执行表
+          <span class="chip chip-muted" id="coreFloorChip">机动65% · 底仓35%</span>
+        </div>
+        <button type="button" class="btn-xs" id="unlockAllTiersBtn">恢复自动</button>
       </div>
       <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">
-        触发按银行实时卖出价/买入价判定，差价已包含银行双边点差。点击任意档位可微调、锁定或一键填入记账。
+        触发按银行实时卖出价/买入价判定，外盘换算已计入银行点差。点击档位可微调、锁定或填入记账。
       </div>
       <div id="tierListContainer"></div>
     </section>
 
-    <!-- T-Trade Ledger -->
+    <!-- T-Trade Ledger + Open Sold Legs Tracker -->
     <section class="card" id="ledgerCard">
       <div class="card-head">
-        <div class="card-title">倒T记账与摊薄计算</div>
+        <div class="card-title">倒T记账与在途追踪</div>
         <span class="chip chip-gold num" id="totalTProfitChip">累计净利 ¥0</span>
       </div>
+
+      <!-- Active Open Sold Legs (waiting to buy back) -->
+      <div id="openLegsContainer"></div>
 
       <div class="grid-2" style="grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px;">
         <div>
@@ -713,7 +736,7 @@
         </div>
         <div>
           <div class="stat-label" style="margin-bottom:4px;">接回价</div>
-          <input type="number" step="0.01" class="input-ctrl num" id="tBuyInput" placeholder="元/g" />
+          <input type="number" step="0.01" class="input-ctrl num" id="tBuyInput" placeholder="目标/成交" />
         </div>
         <div>
           <div class="stat-label" style="margin-bottom:4px;">克重</div>
@@ -722,7 +745,10 @@
       </div>
 
       <div class="ledger-preview" id="ledgerPreview"></div>
-      <button type="button" class="btn-primary" id="addTradeBtn">记一笔并自动摊薄持仓均价</button>
+      <div class="grid-2" style="margin-bottom:4px;">
+        <button type="button" class="btn-primary" id="addTradeBtn" style="font-size:13.5px;padding:10px 8px;">记完整做T（摊薄）</button>
+        <button type="button" class="btn-ghost" id="addOpenLegBtn" style="border-color:var(--gold-line);color:var(--gold);font-size:13.5px;padding:10px 8px;">仅记高抛（待接回）</button>
+      </div>
       <div id="tradeHistoryContainer" style="margin-top:12px;"></div>
     </section>
   </main>
@@ -766,7 +792,7 @@
         </div>
         <button type="button" class="btn-xs gold" id="newsFilterBtn">仅看黄金·宏观</button>
       </div>
-      <input type="text" class="search-box" id="newsSearchInput" placeholder="搜索快讯关键词（如 央行、美联储、PCE、非农）" />
+      <input type="text" class="search-box" id="newsSearchInput" placeholder="搜索快讯关键词（如 PCE、央行、美联储、非农）" />
       <div id="liveNewsContainer">
         <div style="padding:18px 0;text-align:center;color:var(--muted);font-size:13px;">正在同步 7×24 财经电报...</div>
       </div>
@@ -874,7 +900,7 @@
     <div class="switch-row" style="margin-bottom:12px;">
       <div>
         <div style="font-size:13.5px;font-weight:700;">到价震动与提示音提醒</div>
-        <div style="font-size:11.5px;color:var(--muted);">触发高抛/低接目标时提醒（同档位10分钟冷却）</div>
+        <div style="font-size:11.5px;color:var(--muted);">触发高抛/在途低接目标时提醒（同档位10分钟冷却）</div>
       </div>
       <label class="toggle">
         <input type="checkbox" id="priceAlertToggle" />
@@ -1021,7 +1047,7 @@
       <button type="button" class="btn-xs" data-close="backupModal">关闭</button>
     </div>
     <p style="font-size:12.5px;color:var(--muted);margin:0 0 10px;">
-      可在电脑与手机之间同步你的真实持仓、点差校准、锁定档位、做T记账与自建焦点。
+      可在电脑与手机之间同步你的真实持仓、点差校准、锁定档位、在途与历史做T记账及自建焦点。
     </p>
     <div class="form-row">
       <textarea rows="5" class="input-ctrl num" style="font-size:11.5px;" id="backupTextarea" placeholder="点击生成导出或在此粘贴备份 JSON"></textarea>
@@ -1051,12 +1077,13 @@
     cmb:  { name: '招商银行', halfSpread: 1.80 }
   };
 
+  // v3.3: 65% movable T-tranches (8+12+14+15+16 = 65%), preserving 35% core floor below breakeven
   var TIER_TEMPLATES = [
-    { id: 't0', name: '前置档 · 轻仓快T', ratio: 0.10, isFront: true },
-    { id: 't1', name: '第 1 档 · 主力防守', ratio: 0.18, isFront: false },
-    { id: 't2', name: '第 2 档 · 波段减压', ratio: 0.25, isFront: false },
-    { id: 't3', name: '第 3 档 · 中枢回血', ratio: 0.25, isFront: false },
-    { id: 't4', name: '第 4 档 · 趋势解套', ratio: 0.22, isFront: false }
+    { id: 't0', name: '前置档 · 轻仓快T', ratio: 0.08, isFront: true },
+    { id: 't1', name: '第 1 档 · 主力防守', ratio: 0.12, isFront: false },
+    { id: 't2', name: '第 2 档 · 波段减压', ratio: 0.14, isFront: false },
+    { id: 't3', name: '第 3 档 · 中枢回血', ratio: 0.15, isFront: false },
+    { id: 't4', name: '第 4 档 · 趋势解套', ratio: 0.16, isFront: false }
   ];
 
   var GOLD_KEYWORDS = ['黄金', '金价', '伦敦金', '现货金', '期金', '贵金属', '美联储', '鲍威尔', 'FOMC', 'PPI', 'CPI', 'PCE', '零售', '非农', 'PMI', '工业产出', '央行', 'LPR', '降息', '加息', '通胀', '美元', '美债', '避险', '地缘', '中东', '积存金', '失业率', '初请'];
@@ -1066,7 +1093,6 @@
   var BEAR_WORDS = ['加息', '鹰派', '强劲', '超预期', '高于预期', '走强', '反弹无力', '大跌', '跳水', '失守', '承压', '抛压', '粘性', '维持高利率', '减持', '创新高'];
   var INVERTED_MACRO_WORDS = ['失业率', '初请', '续请'];
 
-  // Privacy-safe generic default state (real holdings stay in local device storage only)
   function createDefaultState() {
     return {
       bank: 'icbc',
@@ -1087,6 +1113,7 @@
       },
       tierOverrides: {},
       trades: [],
+      openLegs: [],
       customFocus: [],
       liveFocusCache: [],
       focusFilter: 'all',
@@ -1147,6 +1174,7 @@
     }
     if (!BANK_SPREADS[merged.bank]) merged.bank = 'icbc';
     if (!Array.isArray(merged.trades)) merged.trades = [];
+    if (!Array.isArray(merged.openLegs)) merged.openLegs = [];
     if (!Array.isArray(merged.customFocus)) merged.customFocus = [];
     if (!Array.isArray(merged.liveFocusCache)) merged.liveFocusCache = [];
     if (!merged.tierOverrides || typeof merged.tierOverrides !== 'object') merged.tierOverrides = {};
@@ -1247,15 +1275,20 @@
 
   function formatCountdown(diffMs) {
     if (!isFinite(diffMs)) return '时间待定';
-    var absMin = Math.round(Math.abs(diffMs) / 60000);
+    var absSec = Math.round(Math.abs(diffMs) / 1000);
+    var absMin = Math.round(absSec / 60);
     if (diffMs < -45 * 60000) {
       if (absMin < 120) return absMin + '分钟前已过';
       var ph = Math.floor(absMin / 60);
       if (ph < 36) return ph + '小时前';
       return Math.floor(ph / 24) + '天前';
     }
-    if (diffMs <= 5 * 60000) return '公布窗口中';
-    if (absMin < 60) return absMin + '分钟后';
+    if (diffMs <= 60000) return '公布窗口中';
+    if (absSec < 3600) {
+      var m0 = Math.floor(absSec / 60);
+      var s0 = absSec % 60;
+      return m0 + '分' + String(s0).padStart(2, '0') + '秒后';
+    }
     var h = Math.floor(absMin / 60);
     var m = absMin % 60;
     if (h < 24) return h + '小时' + (m > 0 ? m + '分' : '') + '后';
@@ -1707,7 +1740,6 @@
     return '';
   }
 
-  // v3.2: Extend news backfill extraction to PCE / CPI / PPI / Retail / PMI
   function extractMetricFromNewsText(text, indTitle) {
     if (!text || !indTitle) return '';
     var clean = String(text).replace(/％/g, '%');
@@ -2025,8 +2057,9 @@
     }
   }
 
-  // Real-Time Strategy & Scenario Analytics Engine
+  // Real-Time Strategy & Scenario Analytics Engine (v3.3 Upgraded)
   function roundGram(raw, total) {
+    if (total < 60) return Math.max(1, Math.round(raw));
     var step = total < 180 ? 5 : 10;
     return Math.max(step, Math.round(raw / step) * step);
   }
@@ -2057,6 +2090,7 @@
     var floatPnl = mktVal !== null ? (mktVal - (totalCost - totalTProfit)) : null;
     var gapToEven = cnRef !== null ? (cnRef - dilutedAvg) : null;
     var recoveryPct = (cnRef !== null && dilutedAvg > 0) ? Math.min(100, Math.max(0, cnRef / dilutedAvg * 100)) : 0;
+    var openLegGrams = (state.openLegs || []).reduce(function(a, l) { return a + Number(l.grams || 0); }, 0);
 
     var slopePct = 0;
     if (state.sparkPoints.length >= 6) {
@@ -2129,7 +2163,10 @@
       });
     }
 
-    var minSpread = Math.max(Number(state.autoMinSpread) || 22, Math.ceil(bankSpread * 6));
+    // v3.3: Anti-wick volatility buffer during high-risk event windows or >1.2% daily swings
+    var baseMinSpread = Math.max(Number(state.autoMinSpread) || 22, Math.ceil(bankSpread * 6));
+    var wickBuf = inEventWindow ? 6 : (Math.abs(xauPct) >= 1.2 ? 4 : 0);
+    var minSpread = baseMinSpread + wickBuf;
     var tiers = [];
     if (hasLive) {
       var driftRatio = cnPrev ? Math.abs(cnRef - cnPrev) / cnPrev : 0;
@@ -2138,9 +2175,10 @@
       var stepSmall = Math.max(10, Math.round(gridBase * 0.013));
       var stepMid = Math.max(18, Math.round(gridBase * 0.022));
 
-      var t0Sell = regime.key === 'breakdown' || regime.key === 'weak_chop'
-        ? Math.round(Math.max(cnRef + 14, gridBase + 8))
-        : Math.round(Math.max(cnRef + 10, gridBase + stepSmall * 0.8));
+      var rawT0 = regime.key === 'breakdown' || regime.key === 'weak_chop'
+        ? Math.max(cnRef + 14, gridBase + 8)
+        : Math.max(cnRef + 10, gridBase + stepSmall * 0.8);
+      var t0Sell = Math.round(rawT0 + wickBuf);
       var t1Sell = t0Sell + stepSmall;
       var t2Sell = t1Sell + stepMid;
       var t3Sell = t2Sell + stepMid;
@@ -2148,10 +2186,10 @@
 
       var autoTargets = [
         { sell: t0Sell, buy: t0Sell - minSpread },
-        { sell: t1Sell, buy: t1Sell - Math.max(minSpread + 8, 30) },
-        { sell: t2Sell, buy: t2Sell - Math.max(minSpread + 12, 34) },
-        { sell: t3Sell, buy: t3Sell - Math.max(minSpread + 12, 34) },
-        { sell: t4Sell, buy: t4Sell - Math.max(minSpread + 14, 36) }
+        { sell: t1Sell, buy: t1Sell - Math.max(minSpread + 6, 30) },
+        { sell: t2Sell, buy: t2Sell - Math.max(minSpread + 10, 34) },
+        { sell: t3Sell, buy: t3Sell - Math.max(minSpread + 10, 34) },
+        { sell: t4Sell, buy: t4Sell - Math.max(minSpread + 12, 36) }
       ];
 
       tiers = TIER_TEMPLATES.map(function(tpl, idx) {
@@ -2166,11 +2204,15 @@
         var tGrams = (ov && Number(ov.grams) > 0 && (locked || ov.locked))
           ? Number(ov.grams)
           : roundGram(grams * tpl.ratio, grams);
-        var usdEquiv = (sell - prem) * OZ_TO_GRAM / state.usdcnh;
+        // Spread-accurate USD equivalents for bankSell and bankBuy triggers
+        var usdEquivSell = (sell + bankInfo.halfSpread - prem) * OZ_TO_GRAM / state.usdcnh;
+        var usdEquivBuy = (buy - bankInfo.halfSpread - prem) * OZ_TO_GRAM / state.usdcnh;
         var distToSell = sell - bankSell;
         var hitSell = bankSell >= sell;
         var hitBuy = bankBuy <= buy;
         var estProfit = (sell - buy) * tGrams;
+        var costCutPerG = estProfit / grams;
+        var shiftedBuy = (regime.key === 'breakdown' || regime.key === 'weak_chop') ? Math.round(buy - 6) : null;
         var nearPct = hitSell ? 100 : Math.max(5, Math.min(98, 100 - Math.max(0, distToSell) / Math.max(40, sell * 0.08) * 100));
         return {
           id: tpl.id,
@@ -2178,14 +2220,18 @@
           isFront: tpl.isFront,
           locked: Boolean(ov && ov.locked),
           autoMode: state.autoStrategy && !(ov && ov.locked),
+          wickBuffered: wickBuf > 0 && state.autoStrategy && !(ov && ov.locked),
           sell: sell,
           buy: buy,
+          shiftedBuy: shiftedBuy,
           grams: tGrams,
-          usdEquiv: usdEquiv,
+          usdEquivSell: usdEquivSell,
+          usdEquivBuy: usdEquivBuy,
           distToSell: distToSell,
           hitSell: hitSell,
           hitBuy: hitBuy,
           estProfit: estProfit,
+          costCutPerG: costCutPerG,
           nearPct: nearPct
         };
       });
@@ -2220,70 +2266,93 @@
         title: '情景 A：偏强反抽突破',
         prob: pBull,
         range: '$' + fmt(r1Usd, 0) + ' – $' + fmt(r2Usd, 0) + '（约 ¥' + fmt(keyLevels[1].rmb, 0) + ' – ¥' + fmt(keyLevels[0].rmb, 0) + '）',
-        trigger: '若快讯转向偏鸽或数据降温、金价站稳昨收中枢 $' + fmt(anchorUsd, 0) + ' 上方。',
-        action: '按挂单优先触发前置档（¥' + t0Ref.sell + '，' + t0Ref.grams + 'g）与第 1 档（¥' + t1Ref.sell + '），分批落袋摊薄均价。'
+        trigger: '若数据降温或快讯转向偏鸽、金价站稳昨收中枢 $' + fmt(anchorUsd, 0) + ' 上方。',
+        action: '按挂单优先触发前置档（¥' + t0Ref.sell + '，' + maskText(t0Ref.grams + 'g') + '）与第 1 档（¥' + t1Ref.sell + '），保留 35% 核心底仓防卖飞。'
       },
       {
         type: 'range',
         title: '情景 B：箱体震荡拉锯',
         prob: pRange,
         range: '$' + fmt(s1Usd, 0) + ' – $' + fmt(r1Usd, 0) + '（约 ¥' + fmt(keyLevels[3].rmb, 0) + ' – ¥' + fmt(keyLevels[1].rmb, 0) + '）',
-        trigger: '重要数据落地前资金观望，金价围绕昨收中枢反复换手。',
-        action: '不在中枢附近频繁折腾磨损点差；仅在接近箱体上沿时挂前置档轻仓试 T。'
+        trigger: '数据符合预期或节前流动性偏薄，金价围绕中枢双向洗盘。',
+        action: '不在中枢附近折腾磨损点差；仅在脉冲触及箱体上沿时挂前置档轻仓试 T。'
       },
       {
         type: 'bear',
         title: '情景 C：承压回探寻底',
         prob: pBear,
         range: '$' + fmt(s2Usd, 0) + ' – $' + fmt(s1Usd, 0) + '（约 ¥' + fmt(keyLevels[4].rmb, 0) + ' – ¥' + fmt(keyLevels[3].rmb, 0) + '）',
-        trigger: '数据偏强或央行措辞偏鹰推升美元，金价有效失守第一支撑 $' + fmt(s1Usd, 0) + '。',
-        action: '底仓不动，未先高抛不主动补仓；如已高抛前置档，接回价顺势下移至 ¥' + fmt(Math.max(t0Ref.buy - 6, keyLevels[4].rmb + 2), 0) + ' 附近。'
+        trigger: '通胀粘性超预期或央行偏鹰推升美元，金价失守第一支撑 $' + fmt(s1Usd, 0) + '。',
+        action: '底仓不动，无在途高抛绝不抄底接飞刀；若有在途高抛单，接回价顺势下移至 ¥' + fmt(Math.max(t0Ref.buy - 6, keyLevels[4].rmb + 2), 0) + ' 附近。'
       }
     ] : [];
+
+    // Open-Leg Evaluation (real buyback & anti-chase guardrails)
+    var evaluatedLegs = (state.openLegs || []).map(function(leg) {
+      var curDiff = bankBuy !== null ? (leg.sell - bankBuy) : null;
+      var hitTarget = bankBuy !== null && bankBuy <= leg.targetBuy;
+      var stopChaseLine = leg.sell + bankSpread + 12;
+      var chaseWarn = bankBuy !== null && bankBuy >= stopChaseLine;
+      return Object.assign({}, leg, {
+        curDiff: curDiff,
+        curProfit: curDiff !== null ? curDiff * leg.grams : null,
+        hitTarget: hitTarget,
+        stopChaseLine: stopChaseLine,
+        chaseWarn: chaseWarn
+      });
+    });
 
     var signal = { cls: 'is-warn', badge: '待同步', text: '正在拉取最新金价与宏观日历...', sub: '点击右上角“同步”重试。' };
     var disciplines = [];
     var alertHit = null;
     if (hasLive) {
       var hitSell = tiers.find(function(t) { return t.hitSell; });
-      var hitBuy = tiers.find(function(t) { return t.hitBuy; });
+      var hitOpenBuy = evaluatedLegs.find(function(l) { return l.hitTarget; });
+      var chaseOpenLeg = evaluatedLegs.find(function(l) { return l.chaseWarn; });
       var eventHint = nextEvent ? ('下个焦点：' + nextEvent.title + '（' + formatCountdown(nextEvent.ts - nowMs) + '）') : '近期暂无已同步的高危倒计时节点';
 
-      if (hitSell) {
+      if (hitOpenBuy) {
+        signal = {
+          cls: 'is-buy',
+          badge: '在途接回',
+          text: '银行买入价 ¥' + fmt(bankBuy, 2) + ' 已到达在途高抛单目标接回价 ¥' + hitOpenBuy.targetBuy + '（' + maskText(hitOpenBuy.grams + 'g') + '），可择机接回落袋！',
+          sub: eventHint
+        };
+        alertHit = { key: 'openbuy_' + hitOpenBuy.id, msg: '在途做T到价接回：¥' + fmt(bankBuy, 2) };
+      } else if (hitSell) {
         signal = {
           cls: 'is-sell',
           badge: '高抛触发',
-          text: '银行卖出价 ¥' + fmt(bankSell, 2) + ' 已触及【' + hitSell.name + '】目标 ¥' + hitSell.sell + '，可分批减仓约 ' + hitSell.grams + 'g。',
+          text: '银行卖出价 ¥' + fmt(bankSell, 2) + ' 已触及【' + hitSell.name + '】目标 ¥' + hitSell.sell + '，可分批减仓约 ' + maskText(hitSell.grams + 'g') + '。',
           sub: eventHint
         };
         alertHit = { key: 'sell_' + hitSell.id, msg: '高抛到价：' + hitSell.name + ' ¥' + hitSell.sell };
+      } else if (chaseOpenLeg) {
+        signal = {
+          cls: 'is-warn',
+          badge: '防踏空警戒',
+          text: '当前买入价 ¥' + fmt(bankBuy, 2) + ' 已高于在途卖单（¥' + chaseOpenLeg.sell + '）防踏空线 ¥' + fmt(chaseOpenLeg.stopChaseLine, 1) + '，注意评估止损或等回踩。',
+          sub: eventHint
+        };
       } else if (inEventWindow) {
         signal = {
           cls: 'is-warn',
-          badge: '高危窗口',
-          text: '正处于重大数据波动窗口（' + nextEvent.title + '），建议只挂限价单、避开市价追涨杀跌。',
-          sub: '距前置高抛 ¥' + t0Ref.sell + ' 还差 ' + (t0Ref.distToSell > 0 ? '+¥' + fmt(t0Ref.distToSell, 2) : '已接近')
+          badge: '高危防插针',
+          text: '正处于重大数据窗口（' + nextEvent.title + '），自动档位已加宽 +¥' + wickBuf + '/g 防插针，只挂限价单不市价追单。',
+          sub: '距前置高抛 ¥' + t0Ref.sell + ' 还差 +¥' + fmt(Math.max(0, t0Ref.distToSell), 2) + '/g'
         };
       } else if (regime.key === 'breakdown') {
         signal = {
           cls: 'is-warn',
           badge: '破位防守',
-          text: '日内跌幅 ' + fmt(xauPct, 2) + '%，处于偏弱下行状态。未先高抛前暂勿急跌接飞刀，关注支撑 $' + fmt(s1Usd, 0) + '。',
+          text: '日内跌幅 ' + fmt(xauPct, 2) + '%，处于偏弱下行状态。无在途高抛单前严禁急跌接飞刀，观察支撑 $' + fmt(s1Usd, 0) + '。',
           sub: eventHint
         };
-      } else if (hitBuy && state.trades.length > 0) {
-        signal = {
-          cls: 'is-buy',
-          badge: '低接参考',
-          text: '银行买入价 ¥' + fmt(bankBuy, 2) + ' 已进入【' + hitBuy.name + '】低接区 ¥' + hitBuy.buy + '（仅限已高抛资金回补）。',
-          sub: eventHint
-        };
-        alertHit = { key: 'buy_' + hitBuy.id, msg: '低接到价：' + hitBuy.name + ' ¥' + hitBuy.buy };
       } else {
         signal = {
           cls: regime.key === 'rally' ? 'is-sell' : '',
           badge: regime.key === 'rally' ? '接近阻力' : '观望等待',
-          text: '距前置档高抛 ¥' + t0Ref.sell + ' 还差 +¥' + fmt(Math.max(0, t0Ref.distToSell), 2) + '/g（对应外盘约 $' + fmt(t0Ref.usdEquiv, 0) + '）。',
+          text: '距前置档高抛 ¥' + t0Ref.sell + ' 还差 +¥' + fmt(Math.max(0, t0Ref.distToSell), 2) + '/g（需外盘达 $' + fmt(t0Ref.usdEquivSell, 0) + '）。',
           sub: eventHint
         };
       }
@@ -2292,17 +2361,17 @@
       disciplines = [
         {
           cls: inEventWindow ? 'warn' : '',
-          html: '<strong>1. 节点风控：</strong>' + (nextEvent
-            ? ('距「' + escapeHtml(nextEvent.title) + '」还有 <strong>' + formatCountdown(nextEvent.ts - nowMs) + '</strong>，' + (inEventWindow ? '当前波动可能放大，避免数据瞬间手动市价单。' : '可提前在银行 App 预埋限价挂单。'))
-            : '暂未获取到倒计时节点，请留意 7×24 快讯中的突发央行或通胀消息。')
+          html: '<strong>1. 数据防插针：</strong>' + (nextEvent
+            ? ('距「' + escapeHtml(nextEvent.title) + '」还有 <strong>' + formatCountdown(nextEvent.ts - nowMs) + '</strong>，' + (inEventWindow ? '已自动开启 +¥' + wickBuf + '/g 防插针缓冲，请提前挂限价单并避开数据瞬间市价追单。' : '建议提前预埋限价挂单，避免临场情绪化追单。'))
+            : '请结合 7×24 快讯关注突发通胀与央行表态，节假日前后薄流动性注意防范插针。')
         },
         {
           cls: regime.key === 'breakdown' || regime.key === 'weak_chop' ? 'down' : '',
-          html: '<strong>2. 仓位纪律：</strong>当前状态为 <strong>' + regime.label + '</strong>。持仓 ' + maskText(fmt(grams, 0) + 'g') + ' ' + (regime.key === 'breakdown' || regime.key === 'weak_chop' ? '建议未高抛绝不主动加仓，耐心等反抽至 ¥' + t0Ref.sell + ' 一线试 T。' : '按 5 档阶梯挂单，避免情绪化一把梭卖飞。')
+          html: '<strong>2. 底仓与仓位：</strong>机动做 T 上限 <strong>65%</strong>、强制保底 <strong>35% 核心底仓</strong>（防回本前卖飞）；' + (openLegGrams > 0 ? ('当前有 <strong>' + maskText(fmt(openLegGrams, 0) + 'g') + '</strong> 在途待接回，优先盯紧回补目标。') : '无在途高抛单前，下跌只观望不主动加仓。')
         },
         {
           cls: '',
-          html: '<strong>3. 成本底线：</strong>' + bankInfo.name + '当前估算双边点差约 <strong>¥' + fmt(bankSpread, 2) + '/g</strong>，自动策略已约束最小价差 ≥ <strong>¥' + minSpread + '/g</strong>' + (sgePrem !== null ? ('；当前沪金较外盘折算' + (sgePrem >= 0 ? '溢价 +¥' : '折价 -¥') + fmt(Math.abs(sgePrem), 2) + '/g。') : '。')
+          html: '<strong>3. 净差底线：</strong>' + bankInfo.name + '双边点差约 <strong>¥' + fmt(bankSpread, 2) + '/g</strong>，自动策略已约束最小价差 ≥ <strong>¥' + minSpread + '/g</strong>（需外盘波动至少 $' + fmt((minSpread + bankSpread) * OZ_TO_GRAM / state.usdcnh, 0) + '）' + (sgePrem !== null ? ('；当前沪金较外盘' + (sgePrem >= 0 ? '溢价 +¥' : '折价 -¥') + fmt(Math.abs(sgePrem), 2) + '/g。') : '。')
         }
       ];
     }
@@ -2329,12 +2398,15 @@
       floatPnl: floatPnl,
       gapToEven: gapToEven,
       recoveryPct: recoveryPct,
+      openLegGrams: openLegGrams,
+      evaluatedLegs: evaluatedLegs,
       slopePct: slopePct,
       sentimentScore: sentimentScore,
       sentimentCount: recentGoldNews.length,
       eventsIn7d: eventsIn7d,
       nextEvent: nextEvent,
       inEventWindow: inEventWindow,
+      wickBuf: wickBuf,
       regime: regime,
       keyLevels: keyLevels,
       tiers: tiers,
@@ -2441,6 +2513,14 @@
 
     document.getElementById('togglePrivacyBtn').textContent = state.hideHoldings ? '显示金额' : '隐藏金额';
     document.getElementById('holdingWeightChip').textContent = maskText(fmt(ctx.grams, 0) + 'g');
+    var olBadge = document.getElementById('openLegBadge');
+    if (ctx.openLegGrams > 0) {
+      olBadge.textContent = '在途 ' + maskText(fmt(ctx.openLegGrams, 0) + 'g');
+      olBadge.style.display = 'inline-flex';
+    } else {
+      olBadge.style.display = 'none';
+    }
+
     var pnlEl = document.getElementById('floatPnlText');
     if (ctx.floatPnl !== null) {
       var pnlRaw = (ctx.floatPnl >= 0 ? '+' : '-') + '¥' + fmt(Math.abs(ctx.floatPnl), 0);
@@ -2466,6 +2546,8 @@
     document.getElementById('stratRegimeChip').textContent = ctx.regime.label;
     document.getElementById('stratRegimeChip').className = 'chip ' + ctx.regime.chipCls;
     document.getElementById('autoStrategyToggle').checked = state.autoStrategy;
+    document.getElementById('coreFloorChip').textContent = ctx.wickBuf > 0 ? ('防插针 +¥' + ctx.wickBuf) : '机动65% · 底仓35%';
+    document.getElementById('coreFloorChip').className = 'chip ' + (ctx.wickBuf > 0 ? 'chip-warn' : 'chip-muted');
 
     var dBox = document.getElementById('disciplineContainer');
     if (!ctx.disciplines.length) {
@@ -2484,22 +2566,54 @@
         var cardCls = 'tier-card' + (t.isFront ? ' front' : '') + (t.hitSell ? ' hit-sell' : (t.hitBuy ? ' hit-buy' : ''));
         var statusChip = t.hitSell
           ? '<span class="chip chip-up">已触及高抛</span>'
-          : (t.locked ? '<span class="chip chip-muted">已手锁</span>' : '<span class="chip chip-gold">自动跟随</span>');
-        var distTxt = t.hitSell ? '当前价已达目标' : ('距卖价 +¥' + fmt(t.distToSell, 2));
+          : (t.locked ? '<span class="chip chip-muted">已手锁</span>' : (t.wickBuffered ? '<span class="chip chip-warn">防插针加宽</span>' : '<span class="chip chip-gold">自动跟随</span>'));
+        var distTxt = t.hitSell ? '当前卖价已达标' : ('距卖价 +¥' + fmt(t.distToSell, 2));
+        var shiftHtml = (t.isFront && t.shiftedBuy)
+          ? '<div class="tier-subhint">偏弱防守提示：若先高抛成交后继续破位，接回目标可顺势下移至 ¥' + t.shiftedBuy + '</div>'
+          : '';
         return '<div class="' + cardCls + '" data-tier-idx="' + idx + '">' +
           '<div class="tier-head">' +
             '<strong style="font-size:14.5px;color:' + (t.isFront ? 'var(--gold)' : 'var(--text)') + ';">' + escapeHtml(t.name) + '</strong>' +
             '<div style="display:flex;gap:5px;align-items:center;">' + statusChip + '<span class="chip chip-info num">' + maskText(t.grams + 'g') + '</span></div>' +
           '</div>' +
           '<div class="tier-flow num">' +
-            '<div><div class="stat-label">高抛卖出价</div><div class="tier-end-val c-up">¥' + fmt(t.sell, 1) + '</div></div>' +
+            '<div><div class="stat-label">高抛卖价 (≈$' + fmt(t.usdEquivSell, 0) + ')</div><div class="tier-end-val c-up">¥' + fmt(t.sell, 1) + '</div></div>' +
             '<div class="tier-arrow">── ¥' + fmt(t.sell - t.buy, 0) + ' ──▶</div>' +
-            '<div style="text-align:right;"><div class="stat-label">低接买回价</div><div class="tier-end-val c-down">¥' + fmt(t.buy, 1) + '</div></div>' +
+            '<div style="text-align:right;"><div class="stat-label">低接买价 (≈$' + fmt(t.usdEquivBuy, 0) + ')</div><div class="tier-end-val c-down">¥' + fmt(t.buy, 1) + '</div></div>' +
           '</div>' +
           '<div class="prog-track" style="height:6px;margin:8px 0 6px;"><div class="prog-fill ' + (t.hitSell ? 'up' : '') + '" style="width:' + t.nearPct + '%;"></div></div>' +
           '<div class="tier-foot num">' +
-            '<span>' + distTxt + ' · 约 $' + fmt(t.usdEquiv, 0) + '/oz</span>' +
-            '<span class="c-gold">预估净赚 ' + maskText('¥' + fmt(t.estProfit, 0)) + '</span>' +
+            '<span>' + distTxt + '</span>' +
+            '<span class="c-gold">净赚 ' + maskText('¥' + fmt(t.estProfit, 0)) + ' · 全仓降 ¥' + fmt(t.costCutPerG, 2) + '/g</span>' +
+          '</div>' +
+          shiftHtml +
+        '</div>';
+      }).join('');
+    }
+
+    // Open Legs Section
+    var olBox = document.getElementById('openLegsContainer');
+    if (!ctx.evaluatedLegs.length) {
+      olBox.innerHTML = '';
+    } else {
+      olBox.innerHTML = ctx.evaluatedLegs.map(function(leg) {
+        var diffTxt = leg.curDiff !== null
+          ? ((leg.curDiff >= 0 ? '当前接回赚 +¥' : '当前接回亏 -¥') + fmt(Math.abs(leg.curDiff), 2) + '/g')
+          : '等待实时买入价';
+        var tagHtml = leg.hitTarget
+          ? '<span class="chip chip-down">已到接回目标</span>'
+          : (leg.chaseWarn ? '<span class="chip chip-up">高于防踏空线</span>' : '<span class="chip chip-gold">在途待接回</span>');
+        return '<div class="open-leg-box ' + (leg.chaseWarn ? 'chase-warn' : '') + '">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px;">' +
+            '<strong class="num" style="font-size:13.5px;">已高抛 ¥' + fmt(leg.sell, 2) + ' · ' + maskText(leg.grams + 'g') + '</strong>' +
+            tagHtml +
+          '</div>' +
+          '<div class="num" style="font-size:12px;color:var(--text-2);margin-bottom:7px;">' +
+            '目标接回 ¥' + fmt(leg.targetBuy, 1) + ' · 防踏空线 ¥' + fmt(leg.stopChaseLine, 1) + ' · <strong class="' + (leg.curDiff >= 0 ? 'c-down' : 'c-up') + '">' + diffTxt + '</strong>' +
+          '</div>' +
+          '<div style="display:flex;gap:6px;justify-content:flex-end;">' +
+            '<button type="button" class="btn-xs down" data-close-leg="' + escapeHtml(leg.id) + '">已接回结单</button>' +
+            '<button type="button" class="btn-xs" data-del-leg="' + escapeHtml(leg.id) + '">删</button>' +
           '</div>' +
         '</div>';
       }).join('');
@@ -2508,7 +2622,7 @@
     document.getElementById('totalTProfitChip').textContent = '累计净利 ' + maskText('¥' + fmt(ctx.totalTProfit, 2));
     var histEl = document.getElementById('tradeHistoryContainer');
     if (!state.trades.length) {
-      histEl.innerHTML = '<div style="text-align:center;color:var(--muted);font-size:13px;padding:6px 0;">暂无成交记录，做完一笔可在此记账摊薄均价。</div>';
+      histEl.innerHTML = '<div style="text-align:center;color:var(--muted);font-size:13px;padding:6px 0;">暂无已结单记录，先高抛可点“仅记高抛”，接回后自动摊薄均价。</div>';
     } else {
       histEl.innerHTML = state.trades.map(function(tr, idx) {
         return '<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 11px;background:var(--surface-2);border-radius:10px;margin-bottom:7px;">' +
@@ -2708,7 +2822,7 @@
     }
   }
 
-  // Sharp High-DPR Sparkline with time axis labels
+  // Sharp High-DPR Sparkline
   function drawSparkline() {
     var canvas = document.getElementById('sparkCanvas');
     if (!canvas) return;
@@ -2754,7 +2868,6 @@
     });
     ctx.setLineDash([]);
 
-    // Time labels along bottom
     ctx.fillStyle = '#8fa1bd';
     ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, monospace';
     ctx.textAlign = 'left';
@@ -2856,11 +2969,12 @@
       '银行参考(' + ctx.bankInfo.name + ')：¥' + fmt(ctx.cnRef, 2) + '（卖 ¥' + fmt(ctx.bankSell, 2) + ' / 买 ¥' + fmt(ctx.bankBuy, 2) + '）',
       '伦敦金现：$' + fmt(state.xauPrice, 2) + '（' + (ctx.xauPct >= 0 ? '+' : '') + fmt(ctx.xauPct, 2) + '%）| 状态：' + ctx.regime.label,
       'USD/CNH：' + state.usdcnh.toFixed(4) + ' | 沪金：' + (state.sgePrice ? '¥' + fmt(state.sgePrice, 2) : '--'),
-      '--- 动态 5 档倒 T ---'
+      '--- 动态 5 档倒 T（机动65% · 底仓35%）---'
     ];
     ctx.tiers.forEach(function(t) {
-      lines.push(t.name + '：卖 ¥' + fmt(t.sell, 1) + ' / 接 ¥' + fmt(t.buy, 1) + '（' + t.grams + 'g，预估 ¥' + fmt(t.estProfit, 0) + '）');
+      lines.push(t.name + '：卖 ¥' + fmt(t.sell, 1) + '(≈$' + fmt(t.usdEquivSell, 0) + ') / 接 ¥' + fmt(t.buy, 1) + '(≈$' + fmt(t.usdEquivBuy, 0) + ') · ' + t.grams + 'g，全仓降 ¥' + fmt(t.costCutPerG, 2) + '/g');
     });
+    if (ctx.openLegGrams > 0) lines.push('在途待接回：' + fmt(ctx.openLegGrams, 0) + 'g');
     lines.push('7日推演权重：偏强 ' + ctx.pBull + '% / 震荡 ' + ctx.pRange + '% / 偏弱 ' + ctx.pBear + '%');
     if (ctx.nextEvent) lines.push('下个高危节点：' + formatShortDT(ctx.nextEvent.ts) + ' ' + ctx.nextEvent.title);
     var txt = lines.join('\n');
@@ -2884,6 +2998,46 @@
     if (closeId) { closeModal(closeId); return; }
     if (e.target.classList.contains('modal-mask')) { e.target.classList.remove('open'); return; }
 
+    var closeLegBtn = e.target.closest('[data-close-leg]');
+    if (closeLegBtn) {
+      var lid = closeLegBtn.getAttribute('data-close-leg');
+      var idxL = state.openLegs.findIndex(function(x) { return x.id === lid; });
+      if (idxL !== -1) {
+        var leg = state.openLegs[idxL];
+        var defaultBuy = (cachedAnalytics && cachedAnalytics.bankBuy) ? cachedAnalytics.bankBuy.toFixed(2) : String(leg.targetBuy);
+        var buyStr = window.prompt('输入实际接回成交价（元/克），确认后结单并摊薄均价：', defaultBuy);
+        if (buyStr !== null) {
+          var buyVal = parseFloat(buyStr);
+          if (buyVal > 100) {
+            state.trades.unshift({
+              sell: leg.sell,
+              buy: buyVal,
+              grams: leg.grams,
+              profit: (leg.sell - buyVal) * leg.grams,
+              date: formatShortDT(Date.now())
+            });
+            state.openLegs.splice(idxL, 1);
+            saveState();
+            renderAll(false);
+            showToast('已接回结单并摊薄均价');
+          } else {
+            showToast('请输入有效接回价格');
+          }
+        }
+      }
+      return;
+    }
+
+    var delLegBtn = e.target.closest('[data-del-leg]');
+    if (delLegBtn) {
+      var dlid = delLegBtn.getAttribute('data-del-leg');
+      state.openLegs = state.openLegs.filter(function(x) { return x.id !== dlid; });
+      saveState();
+      renderAll(false);
+      showToast('已删除在途高抛单');
+      return;
+    }
+
     var fillCal = e.target.closest('[data-fill-cal]');
     if (fillCal) {
       var gid = fillCal.getAttribute('data-fill-cal');
@@ -2891,7 +3045,7 @@
       var grp = (lastFocusGroups || []).find(function(x) { return x.id === gid; });
       if (grp && grp.items && grp.items[fidx]) {
         var ind = grp.items[fidx];
-        var val = window.prompt('补录「' + ind.title + '」的实际今值（例如 1.5%）：', ind.actual || '');
+        var val = window.prompt('补录「' + ind.title + '」的实际今值（例如 3.3%）：', ind.actual || '');
         if (val !== null) {
           ind.actual = safeStr(val);
           ind.actualSource = ind.actual ? '手动补录' : '';
@@ -3161,7 +3315,7 @@
     closeModal('tierModal');
     var lc = document.getElementById('ledgerCard');
     if (lc && lc.scrollIntoView) lc.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    showToast('已填入倒T记账，确认成交后点保存');
+    showToast('已填入记账，可记完整做T或仅记高抛');
   });
 
   ['tSellInput', 'tBuyInput', 'tGramsInput'].forEach(function(id) {
@@ -3172,7 +3326,7 @@
     var sell = parseFloat(document.getElementById('tSellInput').value);
     var buy = parseFloat(document.getElementById('tBuyInput').value);
     var grams = parseFloat(document.getElementById('tGramsInput').value);
-    if (!(sell > 0 && buy > 0 && grams > 0)) { showToast('请填写卖价、买价与克重'); return; }
+    if (!(sell > 0 && buy > 0 && grams > 0)) { showToast('请填写卖价、接回价与克重'); return; }
     state.trades.unshift({
       sell: sell, buy: buy, grams: grams, profit: (sell - buy) * grams,
       date: formatShortDT(Date.now())
@@ -3184,6 +3338,29 @@
     saveState();
     renderAll(false);
     showToast('已记账并更新摊薄均价');
+  });
+
+  document.getElementById('addOpenLegBtn').addEventListener('click', function() {
+    var sell = parseFloat(document.getElementById('tSellInput').value);
+    var buy = parseFloat(document.getElementById('tBuyInput').value);
+    var grams = parseFloat(document.getElementById('tGramsInput').value);
+    if (!(sell > 0 && grams > 0)) { showToast('至少填写卖出价和克重'); return; }
+    var sp = (cachedAnalytics && cachedAnalytics.minSpread) ? cachedAnalytics.minSpread : (Number(state.autoMinSpread) || 22);
+    var targetBuy = (buy > 0 && buy < sell) ? buy : Number((sell - sp).toFixed(1));
+    state.openLegs.unshift({
+      id: 'ol_' + Date.now(),
+      sell: sell,
+      targetBuy: targetBuy,
+      grams: grams,
+      date: formatShortDT(Date.now())
+    });
+    document.getElementById('tSellInput').value = '';
+    document.getElementById('tBuyInput').value = '';
+    document.getElementById('tGramsInput').value = '';
+    updateLedgerPreview();
+    saveState();
+    renderAll(false);
+    showToast('已记录在途高抛单，到价将提醒接回');
   });
 
   document.getElementById('openAddFocusBtn').addEventListener('click', function() {
@@ -3245,7 +3422,8 @@
       priceTimer = setInterval(function() { syncPrices(false); }, state.pollInterval);
     }
     newsTimer = setInterval(function() { syncNewsAndFocus(false); }, 30000);
-    clockTimer = setInterval(function() { renderAll(false); }, 60000);
+    // Refresh countdown every 15s so imminent releases (like PCE) tick cleanly
+    clockTimer = setInterval(function() { renderAll(false); }, 15000);
   }
 
   document.addEventListener('visibilitychange', function() {
