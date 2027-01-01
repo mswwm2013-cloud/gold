@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -7,7 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>黄金移动盯盘助手</title>
+  <title>黄金移动盯盘助手 v4.0</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="./icon.png" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
@@ -20,61 +21,72 @@
     :root { color-scheme: dark; }
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
-      background-color: #0a0e16;
+      background-color: #080c14;
       color: #f1f5f9;
       -webkit-tap-highlight-color: transparent;
-      padding-bottom: calc(5.2rem + env(safe-area-inset-bottom));
+      padding-bottom: calc(5.4rem + env(safe-area-inset-bottom));
     }
+    .num { font-variant-numeric: tabular-nums; }
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
     .card {
-      background: linear-gradient(180deg, rgba(21, 29, 45, 0.94) 0%, rgba(14, 20, 32, 0.98) 100%);
+      background: linear-gradient(180deg, rgba(20, 28, 44, 0.95) 0%, rgba(13, 19, 31, 0.98) 100%);
       border: 1px solid rgba(148, 163, 184, 0.14);
+    }
+    .hero-card {
+      background: radial-gradient(circle at top right, rgba(245, 158, 11, 0.12), transparent 55%),
+                  linear-gradient(180deg, rgba(22, 31, 49, 0.96) 0%, rgba(13, 19, 31, 0.99) 100%);
+      border: 1px solid rgba(245, 158, 11, 0.22);
     }
     .gold-badge {
       background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 55%, #d97706 100%);
     }
+    /* 中国金融红涨绿跌标准色 */
+    .up-text { color: #fb7185; }
+    .down-text { color: #34d399; }
+    .up-pill { background: rgba(244, 63, 94, 0.16); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.35); }
+    .down-pill { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35); }
+    .flat-pill { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.35); }
+
     .modal-backdrop {
       display: none;
       position: fixed;
       inset: 0;
       z-index: 60;
-      background: rgba(2, 6, 23, 0.78);
+      background: rgba(2, 6, 23, 0.8);
       backdrop-filter: blur(4px);
       align-items: flex-end;
       justify-content: center;
     }
     .modal-backdrop.open { display: flex; }
-    @media (min-width: 640px) {
-      .modal-backdrop { align-items: center; }
-    }
+    @media (min-width: 640px) { .modal-backdrop { align-items: center; } }
     input[type="range"] { accent-color: #f59e0b; }
   </style>
 </head>
 <body class="min-h-screen">
   <!-- 顶部栏 -->
-  <header class="sticky top-0 z-30 bg-[#0a0e16]/95 backdrop-blur-md border-b border-slate-800/80">
+  <header class="sticky top-0 z-30 bg-[#080c14]/95 backdrop-blur-md border-b border-slate-800/80">
     <div class="max-w-md mx-auto px-3.5 pt-2.5 pb-2 space-y-1.5">
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 min-w-0">
-          <div class="w-7 h-7 rounded-lg gold-badge flex items-center justify-center text-slate-950 font-bold text-xs shrink-0 shadow shadow-amber-500/20">Au</div>
+          <div class="w-7 h-7 rounded-lg gold-badge flex items-center justify-center text-slate-950 font-bold text-xs shrink-0 shadow shadow-amber-500/25">Au</div>
           <div class="flex items-center gap-1.5 min-w-0">
-            <h1 class="text-sm font-bold text-slate-100 truncate">黄金盯盘</h1>
-            <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 shrink-0 font-medium">v3.4.2</span>
+            <h1 class="text-sm font-bold text-slate-100 whitespace-nowrap">黄金盯盘</h1>
+            <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/35 shrink-0 font-semibold">v4.0</span>
           </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
           <button id="installAppBtn" type="button" class="text-[11px] px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/30 font-medium">安装App</button>
-          <button id="syncNowBtn" type="button" class="text-[11px] px-2 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold">同步</button>
+          <button id="syncNowBtn" type="button" class="text-[11px] px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold">同步</button>
           <button id="openSettingsBtn" type="button" class="text-[11px] px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">设置</button>
         </div>
       </div>
       <div class="flex items-center justify-between text-[10px] text-slate-400">
         <div class="flex items-center gap-1.5 truncate">
-          <span id="statusDot" class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
-          <span id="syncStatusBar" class="truncate">已载入基准 · 东方财富/多源待命</span>
+          <span id="statusDot" class="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0"></span>
+          <span id="syncStatusBar" class="truncate">已载入 12/31 基准 · 东方财富/多源待命</span>
         </div>
-        <span id="autoRefreshLabel" class="text-slate-500 shrink-0">每10秒</span>
+        <span id="autoRefreshLabel" class="text-slate-500 shrink-0 num">每10秒</span>
       </div>
     </div>
   </header>
@@ -82,14 +94,14 @@
   <main class="max-w-md mx-auto px-3.5 pt-3 space-y-3">
     <!-- ==================== TAB 1: 盯盘 ==================== -->
     <section id="tab-market" class="tab-panel active space-y-3">
-      <!-- 国内银行参考金价卡片 -->
-      <div class="card rounded-2xl p-4 space-y-3">
+      <!-- 国内银行参考金价主卡 -->
+      <div class="hero-card rounded-2xl p-4 space-y-3">
         <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2">
-            <span class="text-xs font-bold text-slate-100">国内参考金价 (RMB/g)</span>
-            <span id="marketStateTag" class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">窄幅震荡</span>
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="text-xs font-bold text-slate-100 truncate">国内参考金价 (RMB/g)</span>
+            <span id="marketStateTag" class="text-[10px] px-1.5 py-0.5 rounded flat-pill shrink-0">箱体震荡</span>
           </div>
-          <select id="bankSelect" aria-label="选择银行" class="bg-slate-900 border border-slate-700 text-[11px] text-slate-200 rounded-lg px-2 py-1 focus:outline-none focus:border-amber-400">
+          <select id="bankSelect" aria-label="选择银行" class="bg-slate-900/90 border border-slate-700 text-[11px] text-slate-200 rounded-lg px-2 py-1 focus:outline-none focus:border-amber-400 shrink-0">
             <option value="icbc">工商银行</option>
             <option value="ccb">建设银行</option>
             <option value="abc">农业银行</option>
@@ -99,95 +111,100 @@
         </div>
 
         <div class="flex items-baseline justify-between gap-2">
-          <div>
-            <span id="mainRmbPrice" class="text-3xl font-bold text-white tracking-tight">¥768.65</span>
+          <div class="num">
+            <span id="mainRmbPrice" class="text-3xl font-bold text-white tracking-tight">¥770.79</span>
             <span class="text-xs text-slate-400 ml-1">/克</span>
           </div>
-          <div id="mainRmbChange" class="text-xs font-semibold text-emerald-400">+1.67 (+0.22%)</div>
+          <div id="mainRmbChange" class="text-xs font-semibold up-text num">+10.69 (+1.41%)</div>
         </div>
 
-        <!-- 银行卖出/买入双价 -->
+        <!-- 银行双边实盘价 -->
         <div class="grid grid-cols-2 gap-2">
-          <div class="bg-slate-900/90 rounded-xl p-2.5 border border-slate-800">
+          <div class="bg-slate-950/70 rounded-xl p-2.5 border border-slate-800/90">
             <div class="text-[10px] text-slate-400">银行卖出价（我高抛）</div>
-            <div id="bankSellPrice" class="text-base font-bold text-amber-300 mt-0.5">¥767.05</div>
-            <div class="text-[9px] text-slate-500">赎回 / 减仓触发参考</div>
+            <div id="bankSellPrice" class="text-base font-bold up-text num mt-0.5">¥769.19</div>
+            <div class="text-[9px] text-slate-500">赎回 / 减仓触发价</div>
           </div>
-          <div class="bg-slate-900/90 rounded-xl p-2.5 border border-slate-800">
+          <div class="bg-slate-950/70 rounded-xl p-2.5 border border-slate-800/90">
             <div class="text-[10px] text-slate-400">银行买入价（我接回）</div>
-            <div id="bankBuyPrice" class="text-base font-bold text-emerald-400 mt-0.5">¥770.25</div>
-            <div class="text-[9px] text-slate-500">积存 / 低接参考</div>
+            <div id="bankBuyPrice" class="text-base font-bold down-text num mt-0.5">¥772.39</div>
+            <div class="text-[9px] text-slate-500">积存 / 低接成本价</div>
           </div>
         </div>
 
         <!-- 伦敦金现与校准 -->
-        <div class="bg-slate-900/70 rounded-xl px-3 py-2 border border-slate-800 flex items-center justify-between gap-2">
+        <div class="bg-slate-950/60 rounded-xl px-3 py-2 border border-slate-800 flex items-center justify-between gap-2">
           <div>
             <div class="text-[10px] text-slate-400">伦敦金现 (XAU/USD)</div>
-            <div class="flex items-baseline gap-1.5 mt-0.5">
+            <div class="flex items-baseline gap-2 mt-0.5 num">
               <span id="xauSpotPrice" class="text-sm font-bold text-amber-300">$3,575.06</span>
-              <span id="xauSpotChange" class="text-[10px] font-semibold text-emerald-400">+1.41%</span>
+              <span id="xauSpotChange" class="text-[10px] font-semibold up-text">+1.41%</span>
             </div>
           </div>
-          <button id="openCalibBtn" type="button" class="text-[11px] px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 font-medium">校准银行价</button>
+          <button id="openCalibBtn" type="button" class="text-[11px] px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/35 font-medium shrink-0">校准银行价</button>
         </div>
 
         <!-- 辅助指标栏 -->
-        <div class="grid grid-cols-3 gap-1.5 text-center text-[10px]">
-          <div class="bg-slate-900/60 rounded-lg py-1.5 px-1 border border-slate-800/80">
-            <div class="text-slate-400">USD/CNH</div>
-            <div id="fxRateDisplay" class="font-semibold text-slate-200 mt-0.5">6.6680</div>
+        <div class="grid grid-cols-3 gap-1.5 text-center text-[10px] num">
+          <div class="bg-slate-950/50 rounded-lg py-1.5 px-1 border border-slate-800/80">
+            <div class="text-slate-400">USD/CNY</div>
+            <div id="fxRateDisplay" class="font-semibold text-slate-200 mt-0.5">6.7060</div>
           </div>
-          <div class="bg-slate-900/60 rounded-lg py-1.5 px-1 border border-slate-800/80">
+          <div class="bg-slate-950/50 rounded-lg py-1.5 px-1 border border-slate-800/80">
             <div class="text-slate-400">沪金Au99.99</div>
-            <div id="sgePriceDisplay" class="font-semibold text-slate-200 mt-0.5">¥766.80</div>
+            <div id="sgePriceDisplay" class="font-semibold text-slate-200 mt-0.5">¥768.94</div>
           </div>
-          <div class="bg-slate-900/60 rounded-lg py-1.5 px-1 border border-slate-800/80">
+          <div class="bg-slate-950/50 rounded-lg py-1.5 px-1 border border-slate-800/80">
             <div class="text-slate-400">溢价 / 点差</div>
             <div id="spreadMetaDisplay" class="font-semibold text-slate-200 mt-0.5">+0.0 / 3.2</div>
           </div>
         </div>
       </div>
 
-      <!-- 状态提示条 -->
-      <div id="marketTipBar" class="rounded-xl px-3 py-2 bg-amber-500/10 border border-amber-500/25 text-[11px] text-amber-200 flex items-center justify-between gap-2">
-        <span id="marketTipText">纯本地运行：点击右上角「设置」或持仓「编辑」配置您的真实克重（仅存本机）。</span>
-        <button id="jumpForecastQuickBtn" type="button" class="text-[10px] text-amber-300 underline shrink-0">看多因子推演</button>
+      <!-- 智能盘面操作信号条 -->
+      <div id="marketSignalCard" class="rounded-2xl p-3 bg-amber-500/10 border border-amber-500/30 flex items-start justify-between gap-2.5">
+        <div class="space-y-1 min-w-0">
+          <div class="flex items-center gap-1.5">
+            <span id="marketSignalTitle" class="text-xs font-bold text-amber-300">中枢震荡 · 等待触发档位</span>
+          </div>
+          <p id="marketSignalDesc" class="text-[11px] text-slate-300 leading-relaxed"></p>
+        </div>
+        <button id="jumpForecastQuickBtn" type="button" class="text-[10px] px-2 py-1 rounded-lg bg-amber-500/20 text-amber-200 border border-amber-500/30 shrink-0 mt-0.5">看推演</button>
       </div>
 
-      <!-- 我的积存金持仓卡片（默认隐私示例 100g / 800元） -->
+      <!-- 我的积存金持仓卡片（公开仓库默认隐私示例 100g / 800元） -->
       <div class="card rounded-2xl p-4 space-y-3">
-        <div class="flex items-center justify-between">
-          <div>
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0">
             <h2 class="text-xs font-bold text-slate-100">我的积存金持仓</h2>
-            <p id="holdingSubText" class="text-[10px] text-slate-400 mt-0.5">100g · 原均价 ¥800.00 · 本金 ¥80,000</p>
+            <p id="holdingSubText" class="text-[10px] text-slate-400 mt-0.5 truncate num">100g · 原均价 ¥800.00 · 本金 ¥80,000</p>
           </div>
-          <div class="flex items-center gap-1.5">
+          <div class="flex items-center gap-1.5 shrink-0">
             <button id="togglePrivacyBtn" type="button" class="text-[10px] px-2 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700">隐藏金额</button>
             <button id="openHoldingBtn" type="button" class="text-[10px] px-2 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30 font-medium">编辑</button>
           </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-2">
-          <div class="bg-slate-900/80 rounded-xl p-2.5 border border-slate-800">
+        <div class="grid grid-cols-2 gap-2 num">
+          <div class="bg-slate-950/70 rounded-xl p-2.5 border border-slate-800">
             <div class="text-[10px] text-slate-400">浮动盈亏（含做T收益）</div>
-            <div id="posPnlVal" class="text-base font-bold text-rose-400 mt-0.5">-¥3,135</div>
-            <div id="posPnlPct" class="text-[10px] text-rose-400">-3.92%</div>
+            <div id="posPnlVal" class="text-base font-bold down-text mt-0.5">-¥3,081</div>
+            <div id="posPnlPct" class="text-[10px] down-text">-3.85%</div>
           </div>
-          <div class="bg-slate-900/80 rounded-xl p-2.5 border border-slate-800">
+          <div class="bg-slate-950/70 rounded-xl p-2.5 border border-slate-800">
             <div class="text-[10px] text-slate-400">摊薄后回本均价</div>
             <div id="posDilutedCost" class="text-base font-bold text-amber-300 mt-0.5">¥800.00</div>
-            <div id="posMarketVal" class="text-[10px] text-slate-400">市值 ¥76,865</div>
+            <div id="posMarketVal" class="text-[10px] text-slate-400">市值 ¥76,919</div>
           </div>
         </div>
 
-        <div class="space-y-1">
+        <div class="space-y-1 num">
           <div class="flex justify-between text-[10px]">
-            <span id="posGapText" class="text-slate-400">距回本差 ¥31.35/g</span>
-            <span id="posProgressPct" class="text-amber-300 font-semibold">96.08%</span>
+            <span id="posGapText" class="text-slate-400">距回本差 ¥30.81/g</span>
+            <span id="posProgressPct" class="text-amber-300 font-semibold">96.15%</span>
           </div>
           <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
-            <div id="posProgressBar" class="h-full gold-badge rounded-full transition-all duration-300" style="width: 96.08%"></div>
+            <div id="posProgressBar" class="h-full gold-badge rounded-full transition-all duration-300" style="width: 96.15%"></div>
           </div>
         </div>
       </div>
@@ -196,7 +213,7 @@
       <div class="card rounded-2xl p-3.5 space-y-2">
         <div class="flex items-center justify-between text-xs">
           <span class="font-bold text-slate-200">实时同步轨迹 (RMB/g)</span>
-          <span id="trackRangeText" class="text-[10px] text-slate-400">高 ¥770.80 / 低 ¥760.11</span>
+          <span id="trackRangeText" class="text-[10px] text-slate-400 num">高 ¥770.79 / 低 ¥760.11</span>
         </div>
         <div class="relative h-36 w-full">
           <canvas id="intradayChart"></canvas>
@@ -206,14 +223,27 @@
 
     <!-- ==================== TAB 2: 策略 ==================== -->
     <section id="tab-strategy" class="tab-panel space-y-3">
-      <!-- 实时策略与执行纪律 -->
+      <!-- 仓位结构与执行纪律 -->
       <div class="card rounded-2xl p-3.5 space-y-2.5">
         <div class="flex items-center justify-between">
           <div>
             <h2 class="text-xs font-bold text-amber-300">实时策略与执行纪律</h2>
-            <p class="text-[10px] text-slate-400 mt-0.5">自动保留35%保底底仓 · 数据窗口防插针加宽</p>
+            <p class="text-[10px] text-slate-400 mt-0.5">强制保底 35% 底仓 · 65% 分 5 档阶梯倒T</p>
           </div>
           <button id="copyStrategyBtn" type="button" class="text-[10px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">复制摘要</button>
+        </div>
+        <!-- 仓位可视化条 -->
+        <div class="space-y-1">
+          <div class="flex h-2.5 rounded-full overflow-hidden bg-slate-800">
+            <div id="barCore" class="bg-amber-500 h-full" style="width: 35%"></div>
+            <div id="barFlex" class="bg-sky-500/80 h-full border-l border-slate-950" style="width: 65%"></div>
+            <div id="barOpen" class="bg-rose-500 h-full border-l border-slate-950" style="width: 0%"></div>
+          </div>
+          <div id="posAllocLegend" class="flex justify-between text-[10px] text-slate-400 num">
+            <span>🔒 底仓 35%</span>
+            <span>⚡ 机动可用 65%</span>
+            <span>🔄 在途 0g</span>
+          </div>
         </div>
         <div id="disciplineList" class="space-y-1.5 text-[11px] text-slate-300 leading-relaxed"></div>
       </div>
@@ -223,7 +253,7 @@
         <div class="flex items-center justify-between">
           <div>
             <h2 class="text-xs font-bold text-slate-100">5档分批倒T执行表</h2>
-            <p class="text-[10px] text-slate-400">机动65% · 底仓35%（点击档位微调/锁定/填记账）</p>
+            <p class="text-[10px] text-slate-400">点击任意档位微调、锁定或一键填入记账</p>
           </div>
           <button id="resetAllTiersBtn" type="button" class="text-[10px] px-2 py-1 rounded-lg bg-slate-800 text-amber-300 border border-slate-700">恢复自动</button>
         </div>
@@ -234,26 +264,26 @@
       <div id="ledgerCard" class="card rounded-2xl p-3.5 space-y-3">
         <div class="flex items-center justify-between">
           <h2 class="text-xs font-bold text-slate-100">倒T记账与在途追踪</h2>
-          <span id="ledgerTotalProfit" class="text-xs font-bold text-emerald-400">累计净利 ¥0.00</span>
+          <span id="ledgerTotalProfit" class="text-xs font-bold up-text num">累计净利 ¥0.00</span>
         </div>
 
         <div class="grid grid-cols-3 gap-2 text-[11px]">
           <label class="block">
             <span class="text-[10px] text-slate-400">卖出价(元/g)</span>
-            <input id="ledgerSellInput" type="number" step="0.1" placeholder="如 789" class="w-full mt-0.5 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white" />
+            <input id="ledgerSellInput" type="number" step="0.1" placeholder="如 789" class="w-full mt-0.5 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white num" />
           </label>
           <label class="block">
             <span class="text-[10px] text-slate-400">接回价(元/g)</span>
-            <input id="ledgerBuyInput" type="number" step="0.1" placeholder="如 759" class="w-full mt-0.5 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white" />
+            <input id="ledgerBuyInput" type="number" step="0.1" placeholder="如 759" class="w-full mt-0.5 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white num" />
           </label>
           <label class="block">
             <span class="text-[10px] text-slate-400">克重(g)</span>
-            <input id="ledgerGramsInput" type="number" step="1" placeholder="如 100" class="w-full mt-0.5 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white" />
+            <input id="ledgerGramsInput" type="number" step="1" placeholder="如 100" class="w-full mt-0.5 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white num" />
           </label>
         </div>
 
         <div class="grid grid-cols-2 gap-2">
-          <button id="addDoneTradeBtn" type="button" class="py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs">记完整做T（摊薄）</button>
+          <button id="addDoneTradeBtn" type="button" class="py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-semibold text-xs">记完整做T（摊薄）</button>
           <button id="addOpenTradeBtn" type="button" class="py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 font-semibold text-xs">仅记高抛（待接回）</button>
         </div>
 
@@ -264,13 +294,13 @@
     <!-- ==================== TAB 3: 焦点 ==================== -->
     <section id="tab-news" class="tab-panel space-y-3">
       <!-- 下个高危节点 -->
-      <div class="rounded-2xl p-3.5 bg-rose-500/10 border border-rose-500/30 flex items-center justify-between gap-2">
+      <div class="rounded-2xl p-3.5 bg-amber-500/10 border border-amber-500/35 flex items-center justify-between gap-2">
         <div class="min-w-0">
-          <div class="text-[10px] text-rose-300 font-semibold">下个高危宏观节点</div>
+          <div class="text-[10px] text-amber-300 font-semibold">下个高危宏观节点</div>
           <div id="nextEventTitle" class="text-xs font-bold text-white truncate mt-0.5">美国12月 ISM制造业PMI & 11月 JOLTS</div>
-          <div id="nextEventMeta" class="text-[10px] text-slate-300 mt-0.5">2027-01-05 23:00 北京时间</div>
+          <div id="nextEventMeta" class="text-[10px] text-slate-300 mt-0.5 num">2027-01-05 23:00 北京时间</div>
         </div>
-        <div class="text-right shrink-0">
+        <div class="text-right shrink-0 num">
           <div id="nextEventCountdown" class="text-sm font-bold text-amber-300">4天8时</div>
           <div class="text-[9px] text-slate-400">倒计时</div>
         </div>
@@ -295,7 +325,7 @@
       <div class="card rounded-2xl p-3.5 space-y-2.5">
         <div class="flex items-center justify-between">
           <div>
-            <h2 class="text-xs font-bold text-slate-100">7×24 实时快讯</h2>
+            <h2 class="text-xs font-bold text-slate-100">7×24 实时快讯（红利多 · 绿利空）</h2>
             <p id="newsFeedSource" class="text-[10px] text-slate-400">来源：华尔街见闻 / 基准核验</p>
           </div>
           <label class="flex items-center gap-1.5 text-[10px] text-slate-300 cursor-pointer">
@@ -307,94 +337,121 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 4: 推演（v3.4 多因子核心升级） ==================== -->
+    <!-- ==================== TAB 4: 推演（v4.0 专业多因子引擎） ==================== -->
     <section id="tab-forecast" class="tab-panel space-y-3">
-      <!-- 1. 四维宏观依据仪表盘 -->
+      <!-- 1. 四维宏观因子权重矩阵 -->
       <div class="card rounded-2xl p-3.5 space-y-3">
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between gap-2">
           <h2 class="text-xs font-bold text-amber-300 flex items-center gap-1.5">
             <i data-lucide="compass" class="w-4 h-4"></i>
-            <span>一、推演底层依据：四维宏观因子</span>
+            <span>一、四维宏观定价依据（红利多 / 绿利空）</span>
           </h2>
-          <span class="text-[10px] text-slate-400">12/31 核验基准</span>
+          <button id="toggleMacroEditBtn" type="button" class="text-[10px] text-amber-400 underline shrink-0">校准基准</button>
         </div>
 
+        <!-- 可折叠宏观基准手动更新抽屉 -->
+        <div id="macroEditPanel" class="hidden bg-slate-950/90 rounded-xl p-2.5 border border-amber-500/30 space-y-2 text-[11px]">
+          <div class="text-[10px] text-amber-300 font-semibold">自定义宏观基准锚点（盘中变动可随时更新）</div>
+          <div class="grid grid-cols-2 gap-2 num">
+            <label><span class="text-[10px] text-slate-400">美元指数 DXY</span><input id="meDxy" type="number" step="0.01" class="w-full mt-0.5 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-white" /></label>
+            <label><span class="text-[10px] text-slate-400">10Y 美债 (%)</span><input id="meYield" type="number" step="0.01" class="w-full mt-0.5 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-white" /></label>
+            <label><span class="text-[10px] text-slate-400">布伦特原油 ($)</span><input id="meOil" type="number" step="0.1" class="w-full mt-0.5 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-white" /></label>
+            <label><span class="text-[10px] text-slate-400">USD/CNY</span><input id="meFx" type="number" step="0.001" class="w-full mt-0.5 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-white" /></label>
+          </div>
+          <div class="flex gap-2">
+            <button id="saveMacroBaseBtn" type="button" class="flex-1 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-bold text-[11px]">保存基准</button>
+            <button id="resetMacroBaseBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-[11px]">恢复12/31</button>
+          </div>
+        </div>
+
+        <!-- 四张精细化因子卡（红涨利多 / 绿跌利空） -->
         <div class="grid grid-cols-2 gap-2">
-          <div class="bg-slate-900/90 rounded-xl p-2.5 border border-rose-500/25 space-y-1">
-            <div class="flex items-center justify-between">
+          <!-- 美元指数：强美元利空黄金 -> 绿色 -->
+          <div class="bg-slate-950/75 rounded-xl p-2.5 border border-emerald-500/30 space-y-1.5">
+            <div class="flex items-center justify-between gap-1">
               <span class="text-[10px] font-semibold text-slate-300">美元指数 DXY</span>
-              <span class="text-[9px] px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 font-semibold">强利空 -2</span>
+              <span class="text-[9px] px-1.5 py-0.5 rounded down-pill font-semibold shrink-0">利空 -2</span>
             </div>
-            <div>
-              <div class="text-lg font-bold text-white leading-tight">107.44</div>
-              <div class="text-[10px] text-rose-400 mt-0.5">+0.41% · 4连阳</div>
+            <div class="num">
+              <div id="mCardDxy" class="text-lg font-bold text-white leading-tight">107.44</div>
+              <div class="text-[10px] down-text mt-0.5">权重30% · 4连阳破107</div>
             </div>
-            <p class="text-[10px] text-slate-400 leading-snug">站稳 107 上方创阶段新高，直接压制美元计价金价；临界位 107.5–108.0。</p>
+            <p class="text-[10px] text-slate-400 leading-snug">美元强势直接压制外盘金价；警戒位 107.5–108.0。</p>
           </div>
 
-          <div class="bg-slate-900/90 rounded-xl p-2.5 border border-rose-500/25 space-y-1">
-            <div class="flex items-center justify-between">
+          <!-- 10Y美债：利率飙升利空黄金 -> 绿色 -->
+          <div class="bg-slate-950/75 rounded-xl p-2.5 border border-emerald-500/30 space-y-1.5">
+            <div class="flex items-center justify-between gap-1">
               <span class="text-[10px] font-semibold text-slate-300">10Y 美债利率</span>
-              <span class="text-[9px] px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 font-semibold">强利空 -2</span>
+              <span class="text-[9px] px-1.5 py-0.5 rounded down-pill font-semibold shrink-0">利空 -2</span>
             </div>
-            <div>
-              <div class="text-lg font-bold text-white leading-tight">5.21%</div>
-              <div class="text-[10px] text-rose-400 mt-0.5">+12bp · 周涨19bp</div>
+            <div class="num">
+              <div id="mCardYield" class="text-lg font-bold text-white leading-tight">5.21%</div>
+              <div class="text-[10px] down-text mt-0.5">权重35% · 周升19bp</div>
             </div>
-            <p class="text-[10px] text-slate-400 leading-snug">1月加息25bp概率约85%，无息黄金机会成本飙升；5.25%为高压警戒线。</p>
+            <p class="text-[10px] text-slate-400 leading-snug">1月加息25bp概率~85%，无息黄金机会成本高企。</p>
           </div>
 
-          <div class="bg-slate-900/90 rounded-xl p-2.5 border border-amber-500/30 space-y-1">
-            <div class="flex items-center justify-between">
-              <span class="text-[10px] font-semibold text-slate-300">布伦特 / WTI 油价</span>
-              <span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-semibold">双刃剑 0</span>
+          <!-- 原油：双刃剑 -> 琥珀金 -->
+          <div class="bg-slate-950/75 rounded-xl p-2.5 border border-amber-500/35 space-y-1.5">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[10px] font-semibold text-slate-300">布伦特原油</span>
+              <span class="text-[9px] px-1.5 py-0.5 rounded flat-pill font-semibold shrink-0">双刃剑</span>
             </div>
-            <div>
-              <div class="text-lg font-bold text-amber-300 leading-tight">$90.33</div>
-              <div class="text-[10px] text-emerald-400 mt-0.5">+7.1% · WTI $80.87</div>
+            <div class="num">
+              <div id="mCardOil" class="text-lg font-bold text-amber-300 leading-tight">$90.33</div>
+              <div class="text-[10px] up-text mt-0.5">权重20% · 单日+7.1%</div>
             </div>
-            <p class="text-[10px] text-slate-400 leading-snug">美伊/红海局势引爆油价：<strong>短线避险托底</strong>，但<strong>中线二次通胀</strong>反推美债。</p>
+            <p class="text-[10px] text-slate-400 leading-snug">美伊/红海紧张：<strong>短线避险利多</strong>，中线通胀反推美债。</p>
           </div>
 
-          <div class="bg-slate-900/90 rounded-xl p-2.5 border border-emerald-500/25 space-y-1">
-            <div class="flex items-center justify-between">
+          <!-- 人民币汇率：贬值缓冲利多内盘 -> 红色 -->
+          <div class="bg-slate-950/75 rounded-xl p-2.5 border border-rose-500/30 space-y-1.5">
+            <div class="flex items-center justify-between gap-1">
               <span class="text-[10px] font-semibold text-slate-300">人民币汇率</span>
-              <span class="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-semibold">内盘缓冲 +1</span>
+              <span class="text-[9px] px-1.5 py-0.5 rounded up-pill font-semibold shrink-0">利多 +1</span>
             </div>
-            <div>
-              <div id="macroFxVal" class="text-lg font-bold text-emerald-300 leading-tight">6.7060</div>
-              <div class="text-[10px] text-slate-300 mt-0.5">12月温和贬值 0.64%</div>
+            <div class="num">
+              <div id="mCardFx" class="text-lg font-bold up-text leading-tight">6.7060</div>
+              <div class="text-[10px] text-slate-300 mt-0.5">权重15% · 12月贬0.64%</div>
             </div>
-            <p class="text-[10px] text-slate-400 leading-snug">人民币每贬值 1%，可为国内金价对冲约 <strong>+7.7 元/克</strong> 外盘跌幅。</p>
+            <p class="text-[10px] text-slate-400 leading-snug">汇率每贬1%，为国内金价对冲约 <strong class="up-text">+7.7 元/克</strong> 跌幅。</p>
           </div>
         </div>
 
-        <div class="bg-slate-900/80 rounded-xl p-2.5 border border-slate-800 text-[10px] text-slate-300 leading-relaxed space-y-1">
-          <div class="flex items-center justify-between">
-            <span class="font-bold text-amber-300">核心悖论与多空共振依据</span>
-            <span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-200">净偏空(-3) + 避险托底</span>
+        <!-- 多空力量对比条 + 12/31 悖论拆解 -->
+        <div class="bg-slate-950/75 rounded-xl p-3 border border-slate-800 space-y-2">
+          <div class="flex items-center justify-between text-[10px] num">
+            <span class="up-text font-semibold">多头托底 42%（避险+汇率）</span>
+            <span class="down-text font-semibold">空头压制 58%（美元+美债）</span>
           </div>
-          <p>12/31 美元冲至 107.44、美债飙至 5.21%，按常理金价应大跌，但伦敦金现反涨 +1.41%，主因正是<strong>油价暴涨 7.1% 背后的中东避险买盘</strong>。因此未来 7 天大概率不是单边阴跌，而是由「地缘避险」与「1/8 非农利率压制」正面博弈形成的宽幅震荡。</p>
+          <div class="flex h-2 rounded-full overflow-hidden bg-slate-800">
+            <div class="bg-rose-500 h-full" style="width: 42%"></div>
+            <div class="bg-emerald-500 h-full border-l border-slate-950" style="width: 58%"></div>
+          </div>
+          <p class="text-[10px] text-slate-300 leading-relaxed">
+            <strong class="text-amber-300">核心推演逻辑：</strong>12/31 美元冲至 107.44、美债飙至 5.21%，按常规黄金应大跌，但伦敦金现反涨 <span class="up-text font-semibold">+1.41%</span>，主因就是油价暴涨 7.1% 背后的中东避险买盘。未来 7 天将由「避险+汇率缓冲」与「1/8 非农利率压制」正面博弈决定突破方向。
+          </p>
         </div>
       </div>
 
-      <!-- 2. 交互式多因子联动沙盘 -->
+      <!-- 2. 交互式多因子联动沙盘（带透明归因明细） -->
       <div class="card rounded-2xl p-3.5 space-y-3 border-amber-500/25">
         <div class="flex items-center justify-between">
           <h2 class="text-xs font-bold text-amber-300 flex items-center gap-1.5">
             <i data-lucide="sliders" class="w-4 h-4"></i>
-            <span>二、多因子联动沙盘（实时测算国内价）</span>
+            <span>二、多因子联动沙盘（实时归因测算）</span>
           </h2>
           <button id="simResetBtn" type="button" class="text-[10px] text-slate-400 hover:text-amber-300 underline">恢复基准</button>
         </div>
 
         <div class="grid grid-cols-3 gap-1.5">
-          <button type="button" data-preset="conflict" class="sim-preset-btn py-1.5 px-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[10px] text-emerald-300 font-medium">🔥 避险+弱非农</button>
-          <button type="button" data-preset="hawkish" class="sim-preset-btn py-1.5 px-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[10px] text-rose-300 font-medium">🦅 强非农+高息</button>
-          <button type="button" data-preset="fxbuffer" class="sim-preset-btn py-1.5 px-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[10px] text-sky-300 font-medium">💱 强美元+贬值</button>
+          <button type="button" data-preset="conflict" class="sim-preset-btn py-1.5 px-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-rose-500/35 text-[10px] up-text font-medium">🔥 避险+弱非农</button>
+          <button type="button" data-preset="hawkish" class="sim-preset-btn py-1.5 px-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-emerald-500/35 text-[10px] down-text font-medium">🦅 强非农+高息</button>
+          <button type="button" data-preset="fxbuffer" class="sim-preset-btn py-1.5 px-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-amber-500/35 text-[10px] text-amber-300 font-medium">💱 强美元+贬值</button>
         </div>
 
-        <div class="space-y-2 text-[11px]">
+        <div class="space-y-2 text-[11px] num">
           <div>
             <div class="flex justify-between"><span class="text-slate-300">美元指数 DXY</span><span id="simDxyVal" class="font-bold text-white">107.44</span></div>
             <input id="simDxy" type="range" min="105.00" max="109.50" step="0.01" value="107.44" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer mt-1" />
@@ -404,16 +461,17 @@
             <input id="simYield" type="range" min="4.80" max="5.55" step="0.01" value="5.21" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer mt-1" />
           </div>
           <div>
-            <div class="flex justify-between"><span class="text-slate-300">布伦特油价 / 避险</span><span id="simOilVal" class="font-bold text-amber-300">$90.3</span></div>
-            <input id="simOil" type="range" min="78.0" max="105.0" step="0.1" value="90.3" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer mt-1" />
+            <div class="flex justify-between"><span class="text-slate-300">布伦特油价（避险溢价）</span><span id="simOilVal" class="font-bold text-amber-300">$90.33</span></div>
+            <input id="simOil" type="range" min="78.0" max="105.0" step="0.01" value="90.33" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer mt-1" />
           </div>
           <div>
-            <div class="flex justify-between"><span class="text-slate-300">人民币汇率 USD/CNY</span><span id="simFxVal" class="font-bold text-emerald-300">6.706</span></div>
+            <div class="flex justify-between"><span class="text-slate-300">人民币汇率 USD/CNY</span><span id="simFxVal" class="font-bold up-text">6.706</span></div>
             <input id="simFx" type="range" min="6.550" max="6.900" step="0.001" value="6.706" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer mt-1" />
           </div>
         </div>
 
-        <div class="bg-slate-950/90 rounded-xl p-3 border border-amber-500/30 space-y-2">
+        <!-- 推算结果 + 逐因子归因表 -->
+        <div class="bg-slate-950/90 rounded-xl p-3 border border-amber-500/30 space-y-2.5 num">
           <div class="grid grid-cols-2 gap-2 text-center">
             <div>
               <div class="text-[10px] text-slate-400">推算伦敦金现</div>
@@ -424,21 +482,19 @@
               <div id="simOutRmb" class="text-base font-bold text-white">¥770.79</div>
             </div>
           </div>
-          <div id="simBreakdown" class="text-[10px] text-slate-400 flex justify-between border-t border-slate-800 pt-1.5">
-            <span>外盘因子变动: $0.0</span>
-            <span>汇率贡献: ¥0.00/g</span>
-          </div>
-          <div id="simActionHint" class="text-[11px] font-medium px-2.5 py-1.5 rounded-lg bg-amber-500/15 text-amber-200"></div>
+
+          <div id="simAttributionGrid" class="grid grid-cols-4 gap-1 text-center text-[9px] border-t border-slate-800 pt-2"></div>
+          <div id="simActionHint" class="text-[11px] font-medium px-2.5 py-1.5 rounded-lg bg-amber-500/15 text-amber-200 leading-snug"></div>
           <div class="text-[9px] text-slate-500 leading-snug">
-            透明弹性依据：DXY +1 压制 XAU -$38；10Y 美债 +10bp 压制 -$24；油价地缘溢价 +$5 避险支撑 +$18（二次通胀通过美债滑块反映）；国内价按真实汇率公式折算。
+            弹性系数公开：DXY 每涨 1 点压制 XAU -$38；10Y 美债每升 10bp 压制 -$24；油价地缘溢价每涨 $5 短线避险支撑 +$18（中线通胀通过美债滑块体现）；内盘按实际汇率精确折算。
           </div>
         </div>
       </div>
 
-      <!-- 3. 未来 7 天三情景实时推演（含完整因果依据 + 走势图） -->
+      <!-- 3. 未来 7 天三情景推演（红偏强 / 金震荡 / 绿偏弱） -->
       <div class="card rounded-2xl p-3.5 space-y-2.5">
         <div class="flex items-center justify-between gap-2">
-          <h2 class="text-xs font-bold text-slate-100">三、未来 7 天三情景推演（01/01–01/08）</h2>
+          <h2 class="text-xs font-bold text-slate-100">三、未来 7 天情景路径（01/01–01/08）</h2>
           <div class="flex rounded-lg overflow-hidden border border-slate-700 text-[10px]">
             <button id="unitRmbBtn" type="button" class="px-2 py-0.5 bg-amber-500 text-slate-950 font-semibold">RMB/g</button>
             <button id="unitUsdBtn" type="button" class="px-2 py-0.5 bg-slate-900 text-slate-300">XAU/USD</button>
@@ -449,36 +505,36 @@
         </div>
 
         <div class="grid grid-cols-3 gap-1.5">
-          <button type="button" data-sc="base" class="sc-tab-btn p-2 rounded-xl border border-amber-500/60 bg-amber-500/15 text-left">
+          <button type="button" data-sc="bull" class="sc-tab-btn p-2 rounded-xl border border-slate-700 bg-slate-950/70 text-left">
+            <div class="text-[10px] up-text font-semibold">偏强 · 25%</div>
+            <div class="text-[11px] font-bold text-slate-200 mt-0.5">避险反抽</div>
+          </button>
+          <button type="button" data-sc="base" class="sc-tab-btn p-2 rounded-xl border border-amber-500/70 bg-amber-500/15 text-left">
             <div class="text-[10px] text-amber-300 font-semibold">震荡 · 45%</div>
             <div class="text-[11px] font-bold text-white mt-0.5">多空拉锯</div>
           </button>
-          <button type="button" data-sc="bull" class="sc-tab-btn p-2 rounded-xl border border-slate-700 bg-slate-900/70 text-left">
-            <div class="text-[10px] text-emerald-400 font-semibold">偏强 · 25%</div>
-            <div class="text-[11px] font-bold text-slate-200 mt-0.5">避险反抽</div>
-          </button>
-          <button type="button" data-sc="bear" class="sc-tab-btn p-2 rounded-xl border border-slate-700 bg-slate-900/70 text-left">
-            <div class="text-[10px] text-rose-400 font-semibold">偏弱 · 30%</div>
+          <button type="button" data-sc="bear" class="sc-tab-btn p-2 rounded-xl border border-slate-700 bg-slate-950/70 text-left">
+            <div class="text-[10px] down-text font-semibold">偏弱 · 30%</div>
             <div class="text-[11px] font-bold text-slate-200 mt-0.5">鹰派破位</div>
           </button>
         </div>
 
-        <div id="scenarioDetailBox" class="space-y-2 pt-1"></div>
+        <div id="scenarioDetailBox" class="space-y-2 pt-0.5"></div>
       </div>
 
-      <!-- 4. 动态关键点位标尺（保留原 v3.3 精华） -->
+      <!-- 4. 动态关键点位标尺 -->
       <div class="card rounded-2xl p-3.5 space-y-2">
         <div class="flex items-center justify-between">
           <h2 class="text-xs font-bold text-slate-100">四、动态关键点位标尺（自动换算银行价）</h2>
-          <span class="text-[10px] text-slate-400">美元 / 人民币</span>
+          <span class="text-[10px] text-slate-400">红阻力 / 绿支撑</span>
         </div>
-        <div id="keyLevelsList" class="space-y-1.5 text-xs"></div>
+        <div id="keyLevelsList" class="space-y-1 text-xs num"></div>
       </div>
     </section>
   </main>
 
-  <!-- 底部 4 标签导航栏（与 v3.3 完全一致） -->
-  <nav class="fixed bottom-0 inset-x-0 z-40 bg-[#0c1220]/95 backdrop-blur-md border-t border-slate-800 pb-[env(safe-area-inset-bottom)]">
+  <!-- 底部 4 标签导航栏 -->
+  <nav class="fixed bottom-0 inset-x-0 z-40 bg-[#0b101d]/95 backdrop-blur-md border-t border-slate-800 pb-[env(safe-area-inset-bottom)]">
     <div class="max-w-md mx-auto grid grid-cols-4 py-1.5">
       <button type="button" data-tab="market" class="nav-tab-btn flex flex-col items-center gap-0.5 py-1 text-amber-400">
         <i data-lucide="activity" class="w-5 h-5"></i>
@@ -499,9 +555,7 @@
     </div>
   </nav>
 
-  <!-- ==================== 7 个全局弹窗（完整对齐 v3.3） ==================== -->
-
-  <!-- 1. 面板设置与通道诊断 (#settingsModal) -->
+  <!-- ==================== 7 个全局弹窗（完整保留 v3.3 全部工具） ==================== -->
   <div id="settingsModal" class="modal-backdrop">
     <div class="w-full max-w-md bg-[#111827] border border-slate-700 rounded-t-2xl sm:rounded-2xl p-4 space-y-3 max-h-[88vh] overflow-y-auto">
       <div class="flex items-center justify-between">
@@ -531,7 +585,7 @@
         </label>
         <label class="block">
           <span class="text-slate-300">自动倒T最小预设差价（元/克）</span>
-          <input id="setMinDiff" type="number" step="1" min="10" max="60" class="w-full mt-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+          <input id="setMinDiff" type="number" step="1" min="10" max="60" class="w-full mt-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white num" />
         </label>
         <label class="flex items-center justify-between bg-slate-900/80 p-2.5 rounded-xl border border-slate-800 cursor-pointer">
           <span class="text-slate-200">到价震动与提示音提醒（10分钟冷却）</span>
@@ -540,24 +594,23 @@
       </div>
       <div class="grid grid-cols-2 gap-2 pt-1">
         <button id="openDiagBtn" type="button" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 text-xs font-medium">多源通道测速</button>
-        <button id="openBackupBtn" type="button" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 text-xs font-medium">跨设备备份/导入</button>
+        <button id="openBackupBtn" type="button" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs font-medium">跨设备备份/导入</button>
       </div>
       <div class="grid grid-cols-2 gap-2 pt-1">
         <button id="saveSettingsBtn" type="button" class="py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs">保存设置</button>
-        <button id="resetDemoBtn" type="button" class="py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 text-xs">重置为示例数据</button>
+        <button id="resetDemoBtn" type="button" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs">重置示例数据</button>
       </div>
     </div>
   </div>
 
-  <!-- 2. 一键对齐手机银行 App 报价 (#calibModal) -->
   <div id="calibModal" class="modal-backdrop">
     <div class="w-full max-w-md bg-[#111827] border border-slate-700 rounded-t-2xl sm:rounded-2xl p-4 space-y-3">
       <div class="flex items-center justify-between">
         <h3 class="text-sm font-bold text-amber-300">一键对齐手机银行 App 报价</h3>
         <button type="button" data-close="calibModal" class="text-xs text-slate-400">关闭</button>
       </div>
-      <p class="text-[11px] text-slate-400">输入手机银行当前展示的积存金参考价（元/克），自动反推并锁定溢价基差。</p>
-      <input id="calibBankInput" type="number" step="0.01" placeholder="如 771.50" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
+      <p class="text-[11px] text-slate-400">输入手机银行当前积存金参考价（元/克），自动反推并锁定溢价基差。</p>
+      <input id="calibBankInput" type="number" step="0.01" placeholder="如 771.50" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white num" />
       <div class="grid grid-cols-2 gap-2">
         <button id="confirmCalibBtn" type="button" class="py-2 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs">确认校准</button>
         <button id="clearCalibBtn" type="button" class="py-2 rounded-xl bg-slate-800 text-slate-300 text-xs">清零溢价</button>
@@ -565,7 +618,6 @@
     </div>
   </div>
 
-  <!-- 3. 编辑积存金持仓 (#holdingModal) -->
   <div id="holdingModal" class="modal-backdrop">
     <div class="w-full max-w-md bg-[#111827] border border-slate-700 rounded-t-2xl sm:rounded-2xl p-4 space-y-3">
       <div class="flex items-center justify-between">
@@ -573,20 +625,13 @@
         <button type="button" data-close="holdingModal" class="text-xs text-slate-400">关闭</button>
       </div>
       <div class="space-y-2.5 text-xs">
-        <label class="block">
-          <span class="text-slate-300">持仓总克重（克）</span>
-          <input id="editGramsInput" type="number" step="0.01" class="w-full mt-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white" />
-        </label>
-        <label class="block">
-          <span class="text-slate-300">初始总成本（元）</span>
-          <input id="editCostInput" type="number" step="1" class="w-full mt-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white" />
-        </label>
+        <label class="block"><span class="text-slate-300">持仓总克重（克）</span><input id="editGramsInput" type="number" step="0.01" class="w-full mt-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white num" /></label>
+        <label class="block"><span class="text-slate-300">初始总成本（元）</span><input id="editCostInput" type="number" step="1" class="w-full mt-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white num" /></label>
       </div>
       <button id="saveHoldingBtn" type="button" class="w-full py-2 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs">保存本地持仓</button>
     </div>
   </div>
 
-  <!-- 4. 微调倒T档位 (#tierModal) -->
   <div id="tierModal" class="modal-backdrop">
     <div class="w-full max-w-md bg-[#111827] border border-slate-700 rounded-t-2xl sm:rounded-2xl p-4 space-y-3">
       <div class="flex items-center justify-between">
@@ -594,19 +639,18 @@
         <button type="button" data-close="tierModal" class="text-xs text-slate-400">关闭</button>
       </div>
       <div class="space-y-2.5 text-xs">
-        <label class="block"><span class="text-slate-300">高抛卖出价目标（元/克）</span><input id="tmSellInput" type="number" step="0.1" class="w-full mt-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white" /></label>
-        <label class="block"><span class="text-slate-300">低接买入价目标（元/克）</span><input id="tmBuyInput" type="number" step="0.1" class="w-full mt-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white" /></label>
-        <label class="block"><span class="text-slate-300">操作克重（克）</span><input id="tmGramsInput" type="number" step="1" class="w-full mt-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white" /></label>
+        <label class="block"><span class="text-slate-300">高抛卖出价目标（元/克）</span><input id="tmSellInput" type="number" step="0.1" class="w-full mt-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white num" /></label>
+        <label class="block"><span class="text-slate-300">低接买入价目标（元/克）</span><input id="tmBuyInput" type="number" step="0.1" class="w-full mt-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white num" /></label>
+        <label class="block"><span class="text-slate-300">操作克重（克）</span><input id="tmGramsInput" type="number" step="1" class="w-full mt-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white num" /></label>
       </div>
       <div class="grid grid-cols-2 gap-2">
         <button id="tmSaveLockBtn" type="button" class="py-2 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs">保存并锁定</button>
         <button id="tmAutoBtn" type="button" class="py-2 rounded-xl bg-slate-800 text-slate-200 text-xs">恢复自动计算</button>
       </div>
-      <button id="tmFillLedgerBtn" type="button" class="w-full py-2 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-xs font-semibold">填入下方倒T记账</button>
+      <button id="tmFillLedgerBtn" type="button" class="w-full py-2 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/40 text-xs font-semibold">填入下方倒T记账</button>
     </div>
   </div>
 
-  <!-- 5. 自建焦点提醒 (#focusModal) -->
   <div id="focusModal" class="modal-backdrop">
     <div class="w-full max-w-md bg-[#111827] border border-slate-700 rounded-t-2xl sm:rounded-2xl p-4 space-y-3">
       <div class="flex items-center justify-between">
@@ -623,19 +667,17 @@
     </div>
   </div>
 
-  <!-- 6. 多源通道连通诊断 (#diagModal) -->
   <div id="diagModal" class="modal-backdrop">
     <div class="w-full max-w-md bg-[#111827] border border-slate-700 rounded-t-2xl sm:rounded-2xl p-4 space-y-3">
       <div class="flex items-center justify-between">
         <h3 class="text-sm font-bold text-amber-300">多源通道连通诊断</h3>
         <button type="button" data-close="diagModal" class="text-xs text-slate-400">关闭</button>
       </div>
-      <div id="diagResults" class="space-y-1.5 text-xs text-slate-300">点击下方按钮测试 4 条国际金价源连通耗时。</div>
+      <div id="diagResults" class="space-y-1.5 text-xs text-slate-300 num">点击下方按钮测试 4 条国际金价源连通耗时。</div>
       <button id="runDiagBtn" type="button" class="w-full py-2 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs">立即全通道测速</button>
     </div>
   </div>
 
-  <!-- 7. 跨设备数据备份与迁移 (#backupModal) -->
   <div id="backupModal" class="modal-backdrop">
     <div class="w-full max-w-md bg-[#111827] border border-slate-700 rounded-t-2xl sm:rounded-2xl p-4 space-y-3">
       <div class="flex items-center justify-between">
@@ -645,7 +687,7 @@
       <textarea id="backupTextarea" rows="5" placeholder="点击「生成并复制」导出 JSON，或粘贴备份 JSON 后点击「粘贴导入」" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-[11px] text-slate-200 font-mono"></textarea>
       <div class="grid grid-cols-2 gap-2">
         <button id="exportBackupBtn" type="button" class="py-2 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs">生成并复制</button>
-        <button id="importBackupBtn" type="button" class="py-2 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-semibold text-xs">粘贴导入</button>
+        <button id="importBackupBtn" type="button" class="py-2 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/40 font-semibold text-xs">粘贴导入</button>
       </div>
     </div>
   </div>
@@ -653,7 +695,7 @@
   <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-[70] px-3.5 py-2 rounded-xl bg-slate-800 border border-amber-500/40 text-xs text-amber-200 shadow-2xl opacity-0 pointer-events-none transition-opacity duration-200"></div>
 
   <script>
-    const STORAGE_KEY = 'gold_mobile_v3_4_state';
+    const STORAGE_KEY = 'gold_mobile_v4_0_state';
     const OUNCE_TO_GRAM = 31.1034768;
 
     const BANKS = {
@@ -664,11 +706,10 @@
       cmb:  { name: '招商银行', spread: 4.0 }
     };
 
-    const MACRO_BASE = {
-      xauUsd: 3575.06,
+    const DEFAULT_MACRO = {
       dxy: 107.44,
       yield10y: 5.21,
-      brent: 90.3,
+      brent: 90.33,
       usdCny: 6.706
     };
 
@@ -679,31 +720,32 @@
       bankKey: 'icbc',
       premiumOffset: 0,
       hideAmount: false,
-      holdingGrams: 100,       // 公开仓库默认隐私示例，用户在本地修改
+      holdingGrams: 100,
       holdingCost: 80000,
+      macroBase: { ...DEFAULT_MACRO },
       settings: {
         refreshSec: 10,
         sourcePref: 'auto',
         minDiff: 22,
         alertSound: false
       },
-      activeTab: 'forecast',
+      activeTab: 'market',
       activeScenario: 'base',
       chartUnit: 'rmb',
       focusFilter: 'all',
-      lockedTiers: {},         // { tierIndex: { sell, buy, grams } }
-      ledger: [],              // { id, sell, buy, grams, status: 'done'|'open', time }
-      customFocus: [],         // { id, title, keywords, time, plan }
+      lockedTiers: {},
+      ledger: [],
+      customFocus: [],
       samples: [760.11, 763.61, 766.20, 768.65, 770.79]
     };
 
     const MACRO_EVENTS = [
-      { id: 'ev1', time: '2027-01-01T09:00:00+08:00', title: '元旦全球主要金市休市', status: 'done', actual: '休市', forecast: '--', prev: '--', level: 'low', plan: '1/4周一开盘恢复交易，注意跳空风险。' },
-      { id: 'ev2', time: '2027-01-04T23:00:00+08:00', title: '2027首交易日 & 美国11月营建支出', status: 'pending', actual: '--', forecast: '+0.5%', prev: '+1.7%', level: 'med', plan: '关注美伊/红海局势对原油与金价开盘冲击。' },
-      { id: 'ev3', time: '2027-01-05T23:00:00+08:00', title: '美国12月 ISM制造业PMI & 11月 JOLTS', status: 'pending', actual: '--', forecast: '55.0 / 775万', prev: '55.4 / 773.9万', level: 'high', plan: '若高于预期则美债冲5.25%+，压制金价；提前预埋限价单防插针。' },
-      { id: 'ev4', time: '2027-01-06T18:00:00+08:00', title: '欧元区12月CPI & 美国ADP小非农', status: 'pending', actual: '--', forecast: '3.7% / 预期偏稳', prev: '3.7%', level: 'med', plan: 'ADP为周五非农前瞻，引发晚盘双向波动。' },
-      { id: 'ev5', time: '2027-01-07T21:30:00+08:00', title: '美国初请失业金 & 12月 ISM服务业PMI', status: 'pending', actual: '--', forecast: '-- / 55.3', prev: '18.1万 / 55.8', level: 'high', plan: '服务业通胀粘性强弱直接影响1月加息押注。' },
-      { id: 'ev6', time: '2027-01-08T21:30:00+08:00', title: '美国12月非农就业报告 (NFP)', status: 'pending', actual: '--', forecast: '+7.0万 / 4.1%', prev: '-0.6万 / 4.0%', level: 'critical', plan: '本周终极核弹：强非农测试$3,500，弱非农反抽$3,625+。' }
+      { id: 'ev1', time: '2027-01-01T09:00:00+08:00', title: '元旦全球主要金市休市', status: 'done', actual: '休市', forecast: '--', prev: '--', level: 'low', rule: '1/4 周一开盘恢复交易，注意节后跳空波动。' },
+      { id: 'ev2', time: '2027-01-04T23:00:00+08:00', title: '2027首交易日 & 美国11月营建支出', status: 'pending', actual: '--', forecast: '+0.5%', prev: '+1.7%', level: 'med', rule: '关注美伊/红海局势对原油与金价早盘开盘冲击。' },
+      { id: 'ev3', time: '2027-01-05T23:00:00+08:00', title: '美国12月 ISM制造业PMI & 11月 JOLTS', status: 'pending', actual: '--', forecast: '55.0 / 775万', prev: '55.4 / 773.9万', level: 'high', rule: '高于预期→美债冲5.25%+（利空绿）；低于预期→反抽阻力（利多红）。' },
+      { id: 'ev4', time: '2027-01-06T18:00:00+08:00', title: '欧元区12月CPI & 美国ADP小非农', status: 'pending', actual: '--', forecast: '3.7% / 偏稳', prev: '3.7%', level: 'med', rule: 'ADP作为非农前瞻，若偏弱将提前催化多头反抽。' },
+      { id: 'ev5', time: '2027-01-07T21:30:00+08:00', title: '美国初请失业金 & 12月 ISM服务业PMI', status: 'pending', actual: '--', forecast: '-- / 55.3', prev: '18.1万 / 55.8', level: 'high', rule: '服务业强→强化加息（利空绿）；回落→缓和利率压力（利多红）。' },
+      { id: 'ev6', time: '2027-01-08T21:30:00+08:00', title: '美国12月非农就业报告 (NFP)', status: 'pending', actual: '--', forecast: '+7.0万 / 4.1%', prev: '-0.6万 / 4.0%', level: 'critical', rule: '核心核弹：强于+10万测试$3,500（绿）；弱于+4万反抽$3,625+（红）。' }
     ];
 
     const BASELINE_NEWS = [
@@ -714,25 +756,11 @@
     ];
 
     const SCENARIOS = {
-      base: {
-        title: '震荡情景：多空拉锯、箱体筑底（权重 45%）',
-        usdRange: '$3,515 – $3,625',
-        rmbRange: '¥758 – ¥782 / 克',
-        color: 'text-amber-300',
-        trigger: '1/5 ISM 与 1/8 非农接近市场预期（非农 +5万至 +9万、失业率 4.1%），中东局势维持紧张但未爆发全面停运。',
-        chain: [
-          '美元 DXY 在 106.8–107.8 高位震荡，缺乏继续单边冲高动能',
-          '10Y 美债在 5.10%–5.25% 区间钝化，1月加息25bp预期基本消化',
-          '布伦特原油维持 $86–$93，地缘避险溢价托住 $3,510 底部',
-          'USD/CNY 在 6.70–6.74 窄幅运行，国内参考价基本同步外盘'
-        ],
-        action: '反抽触及「前置档 / 第1档」高抛区按纪律分批卖出，回踩支撑区接回滚降成本。'
-      },
       bull: {
         title: '偏强情景：弱非农 + 避险共振反抽（权重 25%）',
         usdRange: '$3,625 – $3,715',
         rmbRange: '¥782 – ¥802 / 克',
-        color: 'text-emerald-400',
+        color: 'up-text',
         trigger: '1/8 非农低于 +4万或失业率升破 4.1%，叠加美伊局势升级推动布伦特冲破 $95。',
         chain: [
           '就业降温迫使市场下调1月加息押注，10Y美债自 5.21% 回落至 4.95%–5.05%',
@@ -740,19 +768,33 @@
           '油价冲破 $95 强化避险买盘，伦敦金突破 $3,625 上攻 $3,660–$3,715',
           '人民币或小幅走强至 6.66–6.69（略微抵消约 3–5 元/克内盘涨幅）'
         ],
-        action: '顺势触发「第1档 + 第2档」高抛减仓，绝不追高接回，保留35%底仓吃主升。'
+        action: '顺势触发「前置档 / 第1档 / 第2档」分批高抛减仓，绝不追高接回，保留35%底仓吃主升。'
+      },
+      base: {
+        title: '震荡情景：多空拉锯、箱体筑底（权重 45%）',
+        usdRange: '$3,515 – $3,625',
+        rmbRange: '¥758 – ¥782 / 克',
+        color: 'text-amber-300',
+        trigger: '1/5 ISM 与 1/8 非农接近市场预期（非农 +5万至 +9万、失业率 4.1%），中东局势紧张但未爆发全面停运。',
+        chain: [
+          '美元 DXY 在 106.8–107.8 高位震荡，缺乏继续单边冲高动能',
+          '10Y 美债在 5.10%–5.25% 区间钝化，1月加息25bp预期基本消化',
+          '布伦特原油维持 $86–$93，地缘避险溢价托住 $3,510 底部',
+          'USD/CNY 在 6.70–6.74 窄幅运行，国内参考价基本同步外盘'
+        ],
+        action: '反抽触及「前置档 / 第1档」高抛区按纪律卖出，回踩支撑区接回滚降均价。'
       },
       bear: {
         title: '偏弱情景：强非农 + 二次通胀鹰派破位（权重 30%）',
         usdRange: '$3,440 – $3,510',
         rmbRange: '¥748 – ¥760 / 克（汇率缓冲）',
-        color: 'text-rose-400',
+        color: 'down-text',
         trigger: '1/8 非农超 +12万且时薪同比 ≥ +3.2%，叠加 $90+ 油价引发市场对持续加息的担忧。',
         chain: [
           '10Y 美债突破 5.30%–5.40%，实际利率飙升直接打击无息黄金',
           '美元指数 DXY 冲破 108.0–108.5，伦敦金下破 $3,500 心理整数关',
           '油价逻辑从「避险利多」切换为「二次通胀逼迫加息利空」',
-          '【关键保护】USD/CNY 随强美元贬向 6.76–6.82，为国内金价提供约 +6 至 +12 元/克汇率缓冲，内盘抗跌性明显强于外盘'
+          '【内盘缓冲】USD/CNY 随强美元贬向 6.76–6.82，为国内金价提供约 +6 至 +12 元/克汇率保护，内盘跌幅小于外盘'
         ],
         action: '无在途高抛单时下跌只观望不割肉；若已有在途高抛单，在 ¥748–¥758 分批低接锁定倒T利润。'
       }
@@ -768,12 +810,13 @@
 
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('gold_mobile_v3_4_state');
         if (!raw) return structuredClone(DEFAULT_STATE);
         const p = JSON.parse(raw);
         return {
           ...structuredClone(DEFAULT_STATE),
           ...p,
+          macroBase: { ...DEFAULT_MACRO, ...(p.macroBase || {}) },
           settings: { ...DEFAULT_STATE.settings, ...(p.settings || {}) }
         };
       } catch (e) {
@@ -795,25 +838,16 @@
 
     function openModal(id) { document.getElementById(id)?.classList.add('open'); }
     function closeModal(id) { document.getElementById(id)?.classList.remove('open'); }
-
-    function getRefRmb() {
-      return (state.xauUsd * state.usdCny) / OUNCE_TO_GRAM + (Number(state.premiumOffset) || 0);
-    }
-
-    function getBankInfo() {
-      return BANKS[state.bankKey] || BANKS.icbc;
-    }
+    function getBankInfo() { return BANKS[state.bankKey] || BANKS.icbc; }
+    function getRefRmb() { return (state.xauUsd * state.usdCny) / OUNCE_TO_GRAM + (Number(state.premiumOffset) || 0); }
 
     function getLedgerStats() {
       let realizedProfit = 0;
       let openGrams = 0;
       const spread = getBankInfo().spread;
       state.ledger.forEach(item => {
-        if (item.status === 'done') {
-          realizedProfit += ((item.sell - item.buy) - spread) * item.grams;
-        } else if (item.status === 'open') {
-          openGrams += item.grams;
-        }
+        if (item.status === 'done') realizedProfit += ((item.sell - item.buy) - spread) * item.grams;
+        else if (item.status === 'open') openGrams += item.grams;
       });
       return { realizedProfit, openGrams };
     }
@@ -852,27 +886,51 @@
       const chgPct = state.xauPrevClose > 0 ? ((state.xauUsd - state.xauPrevClose) / state.xauPrevClose) * 100 : 0;
       const prevRmb = (state.xauPrevClose * state.usdCny) / OUNCE_TO_GRAM + (Number(state.premiumOffset) || 0);
       const rmbDiff = ref - prevRmb;
+      const isUp = rmbDiff >= 0;
 
       document.getElementById('bankSelect').value = state.bankKey;
       document.getElementById('mainRmbPrice').textContent = `¥${ref.toFixed(2)}`;
       const chgEl = document.getElementById('mainRmbChange');
-      chgEl.textContent = `${rmbDiff >= 0 ? '+' : ''}${rmbDiff.toFixed(2)} (${chgPct >= 0 ? '+' : ''}${chgPct.toFixed(2)}%)`;
-      chgEl.className = `text-xs font-semibold ${rmbDiff >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+      chgEl.textContent = `${isUp ? '+' : ''}${rmbDiff.toFixed(2)} (${isUp ? '+' : ''}${chgPct.toFixed(2)}%)`;
+      chgEl.className = `text-xs font-semibold num ${isUp ? 'up-text' : 'down-text'}`;
 
       document.getElementById('bankSellPrice').textContent = `¥${bankSell.toFixed(2)}`;
       document.getElementById('bankBuyPrice').textContent = `¥${bankBuy.toFixed(2)}`;
       document.getElementById('xauSpotPrice').textContent = `$${state.xauUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
       const xChg = document.getElementById('xauSpotChange');
-      xChg.textContent = `${chgPct >= 0 ? '+' : ''}${chgPct.toFixed(2)}%`;
-      xChg.className = `text-[10px] font-semibold ${chgPct >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+      xChg.textContent = `${isUp ? '+' : ''}${chgPct.toFixed(2)}%`;
+      xChg.className = `text-[10px] font-semibold num ${isUp ? 'up-text' : 'down-text'}`;
 
       document.getElementById('fxRateDisplay').textContent = state.usdCny.toFixed(4);
       document.getElementById('sgePriceDisplay').textContent = `¥${(ref - 1.85).toFixed(2)}`;
       document.getElementById('spreadMetaDisplay').textContent = `${state.premiumOffset >= 0 ? '+' : ''}${Number(state.premiumOffset).toFixed(1)} / ${bank.spread.toFixed(1)}`;
-      document.getElementById('macroFxVal').textContent = state.usdCny.toFixed(4);
 
-      // 持仓计算
+      // 智能盘面信号
+      const tiers = computeTiers();
       const { realizedProfit, openGrams } = getLedgerStats();
+      const sigTitle = document.getElementById('marketSignalTitle');
+      const sigDesc = document.getElementById('marketSignalDesc');
+      const sigCard = document.getElementById('marketSignalCard');
+      if (bankSell >= tiers[0].sell) {
+        sigCard.className = 'rounded-2xl p-3 bg-rose-500/12 border border-rose-500/35 flex items-start justify-between gap-2.5';
+        sigTitle.className = 'text-xs font-bold up-text';
+        sigTitle.textContent = `触发高抛区（≥ ¥${tiers[0].sell}）`;
+        sigDesc.textContent = `当前银行卖出价 ¥${bankSell.toFixed(2)} 已达前置档高抛线，可按纪律执行减仓并记录在途。`;
+      } else if (bankBuy <= tiers[0].buy) {
+        sigCard.className = 'rounded-2xl p-3 bg-emerald-500/12 border border-emerald-500/35 flex items-start justify-between gap-2.5';
+        sigTitle.className = 'text-xs font-bold down-text';
+        sigTitle.textContent = openGrams > 0 ? '触及在途低接区' : '回踩低位 · 严禁割肉';
+        sigDesc.textContent = openGrams > 0
+          ? `当前银行买入价 ¥${bankBuy.toFixed(2)} 已达低接区，可将 ${openGrams}g 在途高抛单分批接回锁定净利。`
+          : `当前银行买入价 ¥${bankBuy.toFixed(2)} 位于低位支撑，无在途单前保持观望不杀跌。`;
+      } else {
+        sigCard.className = 'rounded-2xl p-3 bg-amber-500/10 border border-amber-500/30 flex items-start justify-between gap-2.5';
+        sigTitle.className = 'text-xs font-bold text-amber-300';
+        sigTitle.textContent = '中枢震荡 · 等待触发档位';
+        sigDesc.textContent = `距前置档高抛（¥${tiers[0].sell}）差 ¥${(tiers[0].sell - bankSell).toFixed(2)}，距低接位（¥${tiers[0].buy}）缓冲 ¥${(bankBuy - tiers[0].buy).toFixed(2)}。`;
+      }
+
+      // 持仓计算（红盈绿亏）
       const totalGrams = Math.max(1, Number(state.holdingGrams) || 100);
       const activeGrams = Math.max(0, totalGrams - openGrams);
       const origAvg = (Number(state.holdingCost) || 80000) / totalGrams;
@@ -881,16 +939,17 @@
       const costBasis = activeGrams * dilutedAvg;
       const pnl = marketVal - costBasis;
       const pnlPct = costBasis > 0 ? (pnl / costBasis) * 100 : 0;
+      const isProfit = pnl >= 0;
 
       const mask = (v) => state.hideAmount ? '****' : v;
       document.getElementById('togglePrivacyBtn').textContent = state.hideAmount ? '显示金额' : '隐藏金额';
       document.getElementById('holdingSubText').textContent = `${activeGrams}g${openGrams > 0 ? ` (在途${openGrams}g)` : ''} · 原均价 ¥${origAvg.toFixed(2)} · 本金 ${mask('¥' + Math.round(state.holdingCost).toLocaleString('en-US'))}`;
 
       const pnlEl = document.getElementById('posPnlVal');
-      pnlEl.textContent = mask(`${pnl >= 0 ? '+' : '-'}¥${Math.abs(Math.round(pnl)).toLocaleString('en-US')}`);
-      pnlEl.className = `text-base font-bold mt-0.5 ${pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
-      document.getElementById('posPnlPct').textContent = `${pnl >= 0 ? '+' : ''}${pnlPct.toFixed(2)}%`;
-      document.getElementById('posPnlPct').className = `text-[10px] ${pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+      pnlEl.textContent = mask(`${isProfit ? '+' : '-'}¥${Math.abs(Math.round(pnl)).toLocaleString('en-US')}`);
+      pnlEl.className = `text-base font-bold mt-0.5 ${isProfit ? 'up-text' : 'down-text'}`;
+      document.getElementById('posPnlPct').textContent = `${isProfit ? '+' : ''}${pnlPct.toFixed(2)}%`;
+      document.getElementById('posPnlPct').className = `text-[10px] ${isProfit ? 'up-text' : 'down-text'}`;
       document.getElementById('posDilutedCost').textContent = `¥${dilutedAvg.toFixed(2)}`;
       document.getElementById('posMarketVal').textContent = `市值 ${mask('¥' + Math.round(marketVal).toLocaleString('en-US'))}`;
 
@@ -939,13 +998,28 @@
     function renderStrategy() {
       const bank = getBankInfo();
       const total = Math.max(1, Number(state.holdingGrams) || 100);
+      const { realizedProfit, openGrams } = getLedgerStats();
+      const coreGrams = Math.round(total * 0.35);
+      const flexAvail = Math.max(0, total - coreGrams - openGrams);
+      const corePct = (coreGrams / total) * 100;
+      const openPct = Math.min(65, (openGrams / total) * 100);
+      const flexPct = Math.max(0, 100 - corePct - openPct);
+
+      document.getElementById('barCore').style.width = `${corePct}%`;
+      document.getElementById('barFlex').style.width = `${flexPct}%`;
+      document.getElementById('barOpen').style.width = `${openPct}%`;
+      document.getElementById('posAllocLegend').innerHTML = `
+        <span>🔒 底仓 ${coreGrams}g</span>
+        <span>⚡ 机动可用 ${flexAvail}g</span>
+        <span class="${openGrams > 0 ? 'up-text font-semibold' : ''}">🔄 在途 ${openGrams}g</span>
+      `;
+
       const minD = Math.max(18, Number(state.settings.minDiff) || 22);
       const usdMinMove = Math.round((minD * OUNCE_TO_GRAM) / state.usdCny);
-
       document.getElementById('disciplineList').innerHTML = `
-        <div class="bg-slate-900/80 rounded-xl p-2 border border-slate-800"><strong class="text-amber-300">1. 数据防插针：</strong>距 1/5 ISM 与 1/8 非农临近，建议提前预埋限价挂单，避免瞬间插针错失成交。</div>
-        <div class="bg-slate-900/80 rounded-xl p-2 border border-slate-800"><strong class="text-sky-300">2. 底仓与仓位：</strong>机动做T上限 65%（${Math.round(total * 0.65)}g），强制保底 35%（${Math.round(total * 0.35)}g）底仓；无在途高抛单前下跌只观望不割肉。</div>
-        <div class="bg-slate-900/80 rounded-xl p-2 border border-slate-800"><strong class="text-emerald-300">3. 净差底线：</strong>按${bank.name}双边点差 ¥${bank.spread.toFixed(2)}/g 约束，最小波段差价 ≥ ¥${minD}/g（约外盘波动 $${usdMinMove}）。</div>
+        <div class="bg-slate-950/70 rounded-xl p-2 border border-slate-800"><strong class="text-amber-300">1. 数据防插针：</strong>1/5 ISM 与 1/8 非农前提前预埋限价单，防止瞬间插针踏空。</div>
+        <div class="bg-slate-950/70 rounded-xl p-2 border border-slate-800"><strong class="text-sky-300">2. 底仓红线：</strong>保底 35%（${coreGrams}g）不动；无在途高抛单前，下跌只观望不割肉。</div>
+        <div class="bg-slate-950/70 rounded-xl p-2 border border-slate-800"><strong class="up-text">3. 净差底线：</strong>扣除${bank.name}双边点差 ¥${bank.spread.toFixed(2)}/g 后，单次毛差 ≥ ¥${minD}/g（约外盘 $${usdMinMove}）。</div>
       `;
 
       const tiers = computeTiers();
@@ -953,40 +1027,43 @@
         const netPerG = Math.max(0, (t.sell - t.buy) - bank.spread);
         const netProfit = netPerG * t.grams;
         const avgDrop = netProfit / total;
+        const extraGrams = t.buy > 0 ? (netProfit / t.buy) : 0;
         const usdSell = Math.round((t.sell * OUNCE_TO_GRAM) / state.usdCny);
         const usdBuy = Math.round((t.buy * OUNCE_TO_GRAM) / state.usdCny);
         return `
-          <button type="button" data-tier-idx="${t.idx}" class="tier-row-btn w-full text-left bg-slate-900/85 hover:bg-slate-800/90 rounded-xl p-2.5 border ${t.isLocked ? 'border-amber-500/50' : 'border-slate-800'} transition space-y-1">
+          <button type="button" data-tier-idx="${t.idx}" class="tier-row-btn w-full text-left bg-slate-950/80 hover:bg-slate-800/90 rounded-xl p-2.5 border ${t.isLocked ? 'border-amber-500/50' : 'border-slate-800'} transition space-y-1 num">
             <div class="flex items-center justify-between text-xs">
               <span class="font-bold text-slate-100">${t.name}（${t.grams}g）</span>
-              <span class="text-[9px] px-1.5 py-0.5 rounded ${t.isLocked ? 'bg-amber-500/20 text-amber-300' : 'bg-slate-800 text-slate-400'}">${t.isLocked ? '已锁定' : '自动跟随'}</span>
+              <span class="text-[9px] px-1.5 py-0.5 rounded ${t.isLocked ? 'flat-pill' : 'bg-slate-800 text-slate-400'}">${t.isLocked ? '已锁定' : '自动跟随'}</span>
             </div>
             <div class="flex items-center justify-between text-[11px]">
-              <span>高抛 <strong class="text-amber-300">¥${t.sell.toFixed(1)}</strong> <span class="text-[9px] text-slate-500">(≈$${usdSell})</span></span>
+              <span>高抛 <strong class="up-text">¥${t.sell.toFixed(1)}</strong> <span class="text-[9px] text-slate-500">(≈$${usdSell})</span></span>
               <span class="text-[10px] text-slate-400">差¥${(t.sell - t.buy).toFixed(0)}</span>
-              <span>低接 <strong class="text-emerald-400">¥${t.buy.toFixed(1)}</strong> <span class="text-[9px] text-slate-500">(≈$${usdBuy})</span></span>
+              <span>低接 <strong class="down-text">¥${t.buy.toFixed(1)}</strong> <span class="text-[9px] text-slate-500">(≈$${usdBuy})</span></span>
             </div>
             <div class="text-[10px] text-slate-400 flex justify-between">
-              <span>扣点差净赚 <strong class="text-emerald-400">¥${Math.round(netProfit)}</strong></span>
-              <span>全仓摊薄 <strong class="text-amber-300">¥${avgDrop.toFixed(2)}/g</strong></span>
+              <span>净赚 <strong class="up-text">¥${Math.round(netProfit)}</strong>（等额增 <strong class="text-amber-300">+${extraGrams.toFixed(1)}g</strong>）</span>
+              <span>均价降 <strong class="up-text">¥${avgDrop.toFixed(2)}/g</strong></span>
             </div>
           </button>
         `;
       }).join('');
 
-      const { realizedProfit } = getLedgerStats();
       document.getElementById('ledgerTotalProfit').textContent = `累计净利 ¥${realizedProfit.toFixed(2)}`;
       const histEl = document.getElementById('ledgerHistoryList');
       if (state.ledger.length === 0) {
         histEl.innerHTML = '<div class="text-[10px] text-slate-500 text-center py-2">暂无记账记录，点击上方档位可一键填入。</div>';
       } else {
         histEl.innerHTML = state.ledger.map(r => `
-          <div class="bg-slate-900/70 rounded-lg px-2.5 py-1.5 border border-slate-800 flex items-center justify-between text-[10px]">
-            <div>
-              <span class="${r.status === 'done' ? 'text-emerald-400' : 'text-amber-300'} font-semibold">${r.status === 'done' ? '已完结' : '在途待接'}</span>
+          <div class="bg-slate-950/75 rounded-lg px-2.5 py-1.5 border border-slate-800 flex items-center justify-between gap-2 text-[10px] num">
+            <div class="truncate">
+              <span class="${r.status === 'done' ? 'up-text' : 'text-amber-300'} font-semibold">${r.status === 'done' ? '已完结' : '在途待接'}</span>
               <span class="text-slate-300 ml-1">${r.grams}g · 卖¥${r.sell}${r.status === 'done' ? ` → 接¥${r.buy}` : ''}</span>
             </div>
-            <button type="button" data-del-ledger="${r.id}" class="del-ledger-btn text-slate-500 hover:text-rose-400">删除</button>
+            <div class="flex items-center gap-2 shrink-0">
+              ${r.status === 'open' ? `<button type="button" data-close-ledger="${r.id}" class="close-ledger-btn text-amber-300 hover:text-amber-200 underline">按现价接回</button>` : ''}
+              <button type="button" data-del-ledger="${r.id}" class="del-ledger-btn text-slate-500 hover:text-slate-300">删除</button>
+            </div>
           </div>
         `).join('');
       }
@@ -1002,7 +1079,7 @@
 
     function renderNewsTab() {
       const allFocus = [
-        ...state.customFocus.map(c => ({ ...c, isCustom: true, status: 'pending', level: 'high', actual: '--', forecast: c.keywords || '--', prev: '--' })),
+        ...state.customFocus.map(c => ({ ...c, isCustom: true, status: 'pending', level: 'high', actual: '--', forecast: c.keywords || '--', prev: '--', rule: c.plan })),
         ...MACRO_EVENTS
       ];
 
@@ -1019,32 +1096,32 @@
       });
 
       const lvMap = {
-        critical: 'bg-rose-500/20 text-rose-300 border-rose-500/40',
-        high: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
-        med: 'bg-sky-500/20 text-sky-300 border-sky-500/30',
-        low: 'bg-slate-800 text-slate-400 border-slate-700'
+        critical: 'up-pill',
+        high: 'flat-pill',
+        med: 'bg-sky-500/15 text-sky-300 border border-sky-500/30',
+        low: 'bg-slate-800 text-slate-400 border border-slate-700'
       };
       document.getElementById('focusBoardList').innerHTML = filtered.length === 0
         ? '<div class="text-[11px] text-slate-500 text-center py-3">当前分类暂无焦点项</div>'
         : filtered.map(e => `
-          <div class="bg-slate-900/80 rounded-xl p-2.5 border border-slate-800 space-y-1">
-            <div class="flex items-center justify-between gap-2 text-[10px]">
+          <div class="bg-slate-950/75 rounded-xl p-2.5 border border-slate-800 space-y-1">
+            <div class="flex items-center justify-between gap-2 text-[10px] num">
               <span class="text-amber-300 font-semibold">${e.time.replace('T', ' ').slice(5, 16)} · ${formatCountdown(e.time)}</span>
-              <span class="px-1.5 py-0.5 rounded border ${lvMap[e.level] || lvMap.med}">${e.isCustom ? '自建' : (e.status === 'done' ? '已公布' : '待公布')}</span>
+              <span class="px-1.5 py-0.5 rounded ${lvMap[e.level] || lvMap.med}">${e.isCustom ? '自建' : (e.level === 'critical' ? '核弹级' : (e.status === 'done' ? '已公布' : '待公布'))}</span>
             </div>
             <div class="text-xs font-bold text-slate-100">${e.title}</div>
-            <div class="text-[10px] text-slate-400">今值 ${e.actual} ｜ 预期 ${e.forecast} ｜ 前值 ${e.prev}</div>
-            ${e.plan ? `<div class="text-[10px] text-slate-300">${e.plan}</div>` : ''}
+            <div class="text-[10px] text-slate-400 num">今值 ${e.actual} ｜ 预期 ${e.forecast} ｜ 前值 ${e.prev}</div>
+            ${e.rule ? `<div class="text-[10px] text-slate-300 leading-snug">${e.rule}</div>` : ''}
           </div>
         `).join('');
 
       const onlyGold = document.getElementById('goldOnlyToggle').checked;
       const merged = [...liveNews, ...BASELINE_NEWS].filter(n => !onlyGold || n.isGold);
       document.getElementById('newsStreamList').innerHTML = merged.map(n => `
-        <a href="${n.url}" target="_blank" rel="noopener noreferrer" class="block bg-slate-900/80 hover:bg-slate-800 rounded-xl p-2.5 border border-slate-800 transition space-y-1">
+        <a href="${n.url}" target="_blank" rel="noopener noreferrer" class="block bg-slate-950/75 hover:bg-slate-800 rounded-xl p-2.5 border border-slate-800 transition space-y-1">
           <div class="flex items-center justify-between text-[10px]">
-            <span class="text-slate-400">${n.time}</span>
-            <span class="px-1.5 py-0.5 rounded ${n.tag === 'bullish' ? 'bg-emerald-500/15 text-emerald-400' : n.tag === 'bearish' ? 'bg-rose-500/15 text-rose-400' : 'bg-slate-800 text-slate-400'}">${n.tag === 'bullish' ? '偏利多' : n.tag === 'bearish' ? '偏利空' : '中性'}</span>
+            <span class="text-slate-400 num">${n.time}</span>
+            <span class="px-1.5 py-0.5 rounded ${n.tag === 'bullish' ? 'up-pill' : n.tag === 'bearish' ? 'down-pill' : 'bg-slate-800 text-slate-400'}">${n.tag === 'bullish' ? '偏利多' : n.tag === 'bearish' ? '偏利空' : '中性'}</span>
           </div>
           <div class="text-xs font-semibold text-slate-100 leading-snug">${n.title}</div>
           ${n.body ? `<div class="text-[10px] text-slate-400 leading-snug">${n.body}</div>` : ''}
@@ -1052,7 +1129,16 @@
       `).join('');
     }
 
+    function renderMacroCards() {
+      const m = state.macroBase;
+      document.getElementById('mCardDxy').textContent = Number(m.dxy).toFixed(2);
+      document.getElementById('mCardYield').textContent = `${Number(m.yield10y).toFixed(2)}%`;
+      document.getElementById('mCardOil').textContent = `$${Number(m.brent).toFixed(2)}`;
+      document.getElementById('mCardFx').textContent = Number(m.usdCny).toFixed(4);
+    }
+
     function updateSimulator() {
+      const m = state.macroBase;
       const dxy = parseFloat(document.getElementById('simDxy').value);
       const y10 = parseFloat(document.getElementById('simYield').value);
       const oil = parseFloat(document.getElementById('simOil').value);
@@ -1063,16 +1149,24 @@
       document.getElementById('simOilVal').textContent = `$${oil.toFixed(1)}`;
       document.getElementById('simFxVal').textContent = fx.toFixed(3);
 
-      const usdDelta = (MACRO_BASE.dxy - dxy) * 38 + (MACRO_BASE.yield10y - y10) * 240 + ((oil - MACRO_BASE.brent) / 5) * 18;
-      const simXau = Math.max(3000, state.xauUsd + usdDelta);
+      const dxyUsd = (m.dxy - dxy) * 38;
+      const yieldUsd = (m.yield10y - y10) * 240;
+      const oilUsd = ((oil - m.brent) / 5) * 18;
+      const totalUsdDelta = dxyUsd + yieldUsd + oilUsd;
+
+      const simXau = Math.max(3000, state.xauUsd + totalUsdDelta);
       const simRmb = (simXau * fx) / OUNCE_TO_GRAM + (Number(state.premiumOffset) || 0);
-      const fxContrib = (simXau * (fx - MACRO_BASE.usdCny)) / OUNCE_TO_GRAM;
+      const fxRmb = (simXau * (fx - m.usdCny)) / OUNCE_TO_GRAM;
 
       document.getElementById('simOutXau').textContent = `$${simXau.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
       document.getElementById('simOutRmb').textContent = `¥${simRmb.toFixed(2)}`;
-      document.getElementById('simBreakdown').innerHTML = `
-        <span>外盘因子变动: <strong class="${usdDelta >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${usdDelta >= 0 ? '+' : ''}$${usdDelta.toFixed(1)}</strong></span>
-        <span>汇率贡献: <strong class="${fxContrib >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${fxContrib >= 0 ? '+' : ''}¥${fxContrib.toFixed(2)}/g</strong></span>
+
+      const fmt = (v, unit) => `<span class="${v > 0.05 ? 'up-text' : v < -0.05 ? 'down-text' : 'text-slate-400'} font-semibold">${v >= 0 ? '+' : ''}${unit === '¥' ? '¥' + v.toFixed(1) : '$' + v.toFixed(0)}</span>`;
+      document.getElementById('simAttributionGrid').innerHTML = `
+        <div><div class="text-slate-500">美元影响</div>${fmt(dxyUsd, '$')}</div>
+        <div><div class="text-slate-500">美债影响</div>${fmt(yieldUsd, '$')}</div>
+        <div><div class="text-slate-500">油价避险</div>${fmt(oilUsd, '$')}</div>
+        <div><div class="text-slate-500">汇率缓冲</div>${fmt(fxRmb, '¥')}</div>
       `;
 
       const tiers = computeTiers();
@@ -1080,10 +1174,10 @@
       const hint = document.getElementById('simActionHint');
       if (hitSell.length > 0) {
         const top = hitSell[hitSell.length - 1];
-        hint.className = 'text-[11px] font-medium px-2.5 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-300';
+        hint.className = 'text-[11px] font-medium px-2.5 py-1.5 rounded-lg bg-rose-500/15 up-text border border-rose-500/30';
         hint.textContent = `沙盘命中：推算内盘 ¥${simRmb.toFixed(1)}，已触发至「${top.name}」高抛线（卖 ¥${top.sell}）！`;
       } else if (simRmb <= tiers[0].buy) {
-        hint.className = 'text-[11px] font-medium px-2.5 py-1.5 rounded-lg bg-sky-500/20 text-sky-300';
+        hint.className = 'text-[11px] font-medium px-2.5 py-1.5 rounded-lg bg-emerald-500/15 down-text border border-emerald-500/30';
         hint.textContent = `沙盘命中：推算内盘 ¥${simRmb.toFixed(1)}，进入低接区间（≤¥${tiers[0].buy}），有在途高抛单可接回。`;
       } else {
         hint.className = 'text-[11px] font-medium px-2.5 py-1.5 rounded-lg bg-amber-500/15 text-amber-200';
@@ -1092,11 +1186,12 @@
     }
 
     function applySimPreset(key) {
+      const m = state.macroBase;
       const map = {
         conflict: { dxy: 106.20, y10: 5.02, oil: 96.5, fx: 6.680 },
         hawkish:  { dxy: 108.40, y10: 5.38, oil: 88.0, fx: 6.765 },
         fxbuffer: { dxy: 108.20, y10: 5.32, oil: 92.0, fx: 6.820 },
-        reset:    { dxy: MACRO_BASE.dxy, y10: MACRO_BASE.yield10y, oil: MACRO_BASE.brent, fx: MACRO_BASE.usdCny }
+        reset:    { dxy: m.dxy, y10: m.yield10y, oil: m.brent, fx: m.usdCny }
       };
       const p = map[key] || map.reset;
       document.getElementById('simDxy').value = p.dxy;
@@ -1107,11 +1202,12 @@
     }
 
     function renderForecastTab() {
+      renderMacroCards();
       const s = SCENARIOS[state.activeScenario];
       document.getElementById('scenarioDetailBox').innerHTML = `
-        <div class="bg-slate-900/80 rounded-xl p-3 border border-slate-800 space-y-2 text-[11px]">
+        <div class="bg-slate-950/80 rounded-xl p-3 border border-slate-800 space-y-2 text-[11px]">
           <div class="font-bold ${s.color}">${s.title}</div>
-          <div class="flex justify-between text-slate-200 bg-slate-950/70 rounded-lg px-2.5 py-1.5">
+          <div class="flex justify-between text-slate-200 bg-slate-900/90 rounded-lg px-2.5 py-1.5 num">
             <span>外盘 ${s.usdRange}</span>
             <span class="text-amber-300 font-semibold">内盘 ${s.rmbRange}</span>
           </div>
@@ -1120,32 +1216,38 @@
             <div class="font-semibold text-slate-200">🔗 四因子传导依据：</div>
             ${s.chain.map(c => `<div class="flex gap-1.5 leading-snug"><span class="text-amber-400">•</span><span>${c}</span></div>`).join('')}
           </div>
-          <div class="rounded-lg p-2 bg-amber-500/10 border border-amber-500/25 text-amber-100"><strong class="text-amber-300">⚡ 策略应对：</strong>${s.action}</div>
+          <div class="rounded-lg p-2 bg-amber-500/10 border border-amber-500/25 text-amber-100 leading-relaxed"><strong class="text-amber-300">⚡ 倒T策略应对：</strong>${s.action}</div>
         </div>
       `;
 
       document.querySelectorAll('.sc-tab-btn').forEach(b => {
         const on = b.dataset.sc === state.activeScenario;
-        b.className = `sc-tab-btn p-2 rounded-xl border text-left ${on ? 'border-amber-500/70 bg-amber-500/15' : 'border-slate-700 bg-slate-900/70'}`;
+        const activeBorder = b.dataset.sc === 'bull' ? 'border-rose-500/70 bg-rose-500/15' : b.dataset.sc === 'bear' ? 'border-emerald-500/70 bg-emerald-500/15' : 'border-amber-500/70 bg-amber-500/15';
+        b.className = `sc-tab-btn p-2 rounded-xl border text-left transition ${on ? activeBorder : 'border-slate-700 bg-slate-950/70'}`;
       });
 
-      // 动态关键点位标尺
-      const toRmb = (usd) => ((usd * state.usdCny) / OUNCE_TO_GRAM + (Number(state.premiumOffset) || 0)).toFixed(2);
+      const toRmb = (usd) => (usd * state.usdCny) / OUNCE_TO_GRAM + (Number(state.premiumOffset) || 0);
+      const curRmb = getRefRmb();
       const levels = [
-        { label: '强阻力 R2', usd: 3680, cls: 'text-rose-400' },
-        { label: '第一阻力 R1', usd: 3624, cls: 'text-amber-400' },
-        { label: '实时盘面位置', usd: state.xauUsd, cls: 'text-white font-bold bg-amber-500/10 rounded-lg px-2' },
+        { label: '强阻力 R2', usd: 3680, cls: 'up-text' },
+        { label: '第一阻力 R1', usd: 3624, cls: 'up-text opacity-85' },
+        { label: '实时盘面位置', usd: state.xauUsd, cls: 'text-white font-bold bg-amber-500/15 rounded-lg px-2 border border-amber-500/30' },
         { label: '昨收中枢', usd: state.xauPrevClose, cls: 'text-slate-300' },
-        { label: '第一支撑 S1', usd: 3510, cls: 'text-emerald-400' },
-        { label: '强支撑 S2', usd: 3450, cls: 'text-teal-400' }
+        { label: '第一支撑 S1', usd: 3510, cls: 'down-text opacity-85' },
+        { label: '强支撑 S2', usd: 3450, cls: 'down-text' }
       ];
-      document.getElementById('keyLevelsList').innerHTML = levels.map(l => `
-        <div class="flex items-center justify-between py-1 border-b border-slate-800/70 ${l.cls}">
-          <span>${l.label}</span>
-          <span>$${l.usd.toFixed(2)}</span>
-          <span>¥${toRmb(l.usd)}</span>
-        </div>
-      `).join('');
+      document.getElementById('keyLevelsList').innerHTML = levels.map(l => {
+        const rmb = toRmb(l.usd);
+        const diff = rmb - curRmb;
+        const diffTxt = Math.abs(diff) < 0.05 ? '当前' : `${diff > 0 ? '+' : ''}¥${diff.toFixed(1)}`;
+        return `
+          <div class="flex items-center justify-between py-1.5 border-b border-slate-800/70 ${l.cls}">
+            <span>${l.label}</span>
+            <span>$${l.usd.toFixed(2)}</span>
+            <span>¥${rmb.toFixed(2)} <span class="text-[10px] opacity-75">(${diffTxt})</span></span>
+          </div>
+        `;
+      }).join('');
 
       initForecastChart();
     }
@@ -1162,14 +1264,15 @@
       const uBear = [null, null, null, null, 3575.06, 3550, 3520, 3502, 3485, 3455];
 
       const mapRmb = (arr, fxFuture) => arr.map((v, i) => v === null ? null : Number(((v * (i <= 4 ? state.usdCny : fxFuture)) / OUNCE_TO_GRAM + (Number(state.premiumOffset) || 0)).toFixed(2)));
+      // 红涨绿跌：偏强=玫瑰红 #fb7185，基准=琥珀金 #fbbf24，偏弱=翡翠绿 #34d399
       forecastChartInst = new Chart(ctx, {
         type: 'line',
         data: {
           labels,
           datasets: [
-            { label: '基准(45%)', data: isRmb ? mapRmb(uBase, 6.72) : uBase, borderColor: '#fbbf24', borderWidth: 2.4, tension: 0.3, pointRadius: 2 },
-            { label: '偏强(25%)', data: isRmb ? mapRmb(uBull, 6.68) : uBull, borderColor: '#34d399', borderDash: [4, 4], borderWidth: 2, tension: 0.3, pointRadius: 1.5 },
-            { label: '偏弱(30%)', data: isRmb ? mapRmb(uBear, 6.78) : uBear, borderColor: '#fb7185', borderDash: [4, 4], borderWidth: 2, tension: 0.3, pointRadius: 1.5 }
+            { label: '偏强(25%)', data: isRmb ? mapRmb(uBull, 6.68) : uBull, borderColor: '#fb7185', borderDash: [4, 4], borderWidth: 2, tension: 0.3, pointRadius: 1.5 },
+            { label: '基准(45%)', data: isRmb ? mapRmb(uBase, 6.72) : uBase, borderColor: '#fbbf24', borderWidth: 2.5, tension: 0.3, pointRadius: 2 },
+            { label: '偏弱(30%)', data: isRmb ? mapRmb(uBear, 6.78) : uBear, borderColor: '#34d399', borderDash: [4, 4], borderWidth: 2, tension: 0.3, pointRadius: 1.5 }
           ]
         },
         options: {
@@ -1187,7 +1290,6 @@
       document.getElementById('unitUsdBtn').className = `px-2 py-0.5 ${!isRmb ? 'bg-amber-500 text-slate-950 font-semibold' : 'bg-slate-900 text-slate-300'}`;
     }
 
-    // 多源行情同步（东方财富 / Swissquote / Gold-API / Goldprice）
     async function fetchWithTimeout(url, ms = 4500) {
       const c = new AbortController();
       const id = setTimeout(() => c.abort(), ms);
@@ -1197,7 +1299,7 @@
 
     function fetchEastmoney() {
       return new Promise((resolve, reject) => {
-        const cb = 'emGoldV34_' + Date.now();
+        const cb = 'emGoldV40_' + Date.now();
         const s = document.createElement('script');
         const t = setTimeout(() => { clean(); reject(new Error('timeout')); }, 4500);
         function clean() { clearTimeout(t); delete window[cb]; if (s.parentNode) s.parentNode.removeChild(s); }
@@ -1261,7 +1363,7 @@
         const ref = Number(getRefRmb().toFixed(2));
         state.samples = [...state.samples.slice(-19), ref];
         document.getElementById('syncStatusBar').textContent = `已同步 ${got.source} · ${nowStr}`;
-        document.getElementById('statusDot').className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0';
+        document.getElementById('statusDot').className = 'w-1.5 h-1.5 rounded-full bg-rose-400 shrink-0';
       } else {
         document.getElementById('syncStatusBar').textContent = `休市/基准价 · ${nowStr}`;
         document.getElementById('statusDot').className = 'w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0';
@@ -1310,18 +1412,16 @@
     document.addEventListener('DOMContentLoaded', () => {
       if (typeof lucide !== 'undefined') lucide.createIcons();
 
-      // 导航切换
       document.querySelectorAll('.nav-tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
       document.getElementById('jumpForecastQuickBtn').addEventListener('click', () => switchTab('forecast'));
 
-      // 顶部按钮
       document.getElementById('syncNowBtn').addEventListener('click', () => syncMarket(true));
       document.getElementById('installAppBtn').addEventListener('click', async () => {
         if (deferredInstallPrompt) {
           deferredInstallPrompt.prompt();
           deferredInstallPrompt = null;
         } else {
-          showToast('iPhone 请点 Safari 分享 →「添加到主屏幕」；安卓请点浏览器菜单 →「安装应用」');
+          showToast('请在正式版 Chrome 右上角菜单选「添加到主屏幕 → 创建快捷方式」');
         }
       });
       document.getElementById('openSettingsBtn').addEventListener('click', () => {
@@ -1332,47 +1432,25 @@
         openModal('settingsModal');
       });
 
-      // 关闭弹窗
       document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => closeModal(b.dataset.close)));
       document.querySelectorAll('.modal-backdrop').forEach(m => m.addEventListener('click', (e) => { if (e.target === m) m.classList.remove('open'); }));
 
       // 盯盘交互
-      document.getElementById('bankSelect').addEventListener('change', (e) => {
-        state.bankKey = e.target.value;
-        saveState();
-        renderMarket();
-        renderStrategy();
-      });
-      document.getElementById('openCalibBtn').addEventListener('click', () => {
-        document.getElementById('calibBankInput').value = getRefRmb().toFixed(2);
-        openModal('calibModal');
-      });
+      document.getElementById('bankSelect').addEventListener('change', (e) => { state.bankKey = e.target.value; saveState(); renderMarket(); renderStrategy(); });
+      document.getElementById('openCalibBtn').addEventListener('click', () => { document.getElementById('calibBankInput').value = getRefRmb().toFixed(2); openModal('calibModal'); });
       document.getElementById('confirmCalibBtn').addEventListener('click', () => {
         const v = parseFloat(document.getElementById('calibBankInput').value);
         if (!Number.isFinite(v) || v <= 0) { showToast('请输入有效银行报价'); return; }
         state.premiumOffset = v - ((state.xauUsd * state.usdCny) / OUNCE_TO_GRAM);
-        saveState();
-        renderMarket();
-        renderStrategy();
-        updateSimulator();
-        closeModal('calibModal');
+        saveState(); renderMarket(); renderStrategy(); updateSimulator(); closeModal('calibModal');
         showToast(`已锁定溢价基差 ${state.premiumOffset >= 0 ? '+' : ''}${state.premiumOffset.toFixed(2)} 元/克`);
       });
       document.getElementById('clearCalibBtn').addEventListener('click', () => {
-        state.premiumOffset = 0;
-        saveState();
-        renderMarket();
-        renderStrategy();
-        updateSimulator();
-        closeModal('calibModal');
+        state.premiumOffset = 0; saveState(); renderMarket(); renderStrategy(); updateSimulator(); closeModal('calibModal');
         showToast('已清零溢价基差');
       });
 
-      document.getElementById('togglePrivacyBtn').addEventListener('click', () => {
-        state.hideAmount = !state.hideAmount;
-        saveState();
-        renderMarket();
-      });
+      document.getElementById('togglePrivacyBtn').addEventListener('click', () => { state.hideAmount = !state.hideAmount; saveState(); renderMarket(); });
       document.getElementById('openHoldingBtn').addEventListener('click', () => {
         document.getElementById('editGramsInput').value = state.holdingGrams;
         document.getElementById('editCostInput').value = state.holdingCost;
@@ -1382,29 +1460,19 @@
         const g = parseFloat(document.getElementById('editGramsInput').value);
         const c = parseFloat(document.getElementById('editCostInput').value);
         if (!Number.isFinite(g) || g <= 0 || !Number.isFinite(c) || c <= 0) { showToast('请输入有效克重与成本'); return; }
-        state.holdingGrams = g;
-        state.holdingCost = c;
-        saveState();
-        renderMarket();
-        renderStrategy();
-        closeModal('holdingModal');
+        state.holdingGrams = g; state.holdingCost = c; saveState(); renderMarket(); renderStrategy(); closeModal('holdingModal');
         showToast('本地持仓已更新（不上传云端）');
       });
 
       // 策略交互
       document.getElementById('copyStrategyBtn').addEventListener('click', () => {
         const tiers = computeTiers();
-        const txt = `【黄金倒T策略摘要】当前参考¥${getRefRmb().toFixed(2)}/g\n` + tiers.map(t => `${t.name}(${t.grams}g): 卖¥${t.sell} -> 接¥${t.buy}`).join('\n');
+        const txt = `【黄金倒T策略摘要 v4.0】当前参考¥${getRefRmb().toFixed(2)}/g\n` + tiers.map(t => `${t.name}(${t.grams}g): 卖¥${t.sell} -> 接¥${t.buy}`).join('\n');
         if (navigator.clipboard?.writeText) navigator.clipboard.writeText(txt).catch(() => {});
         else { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); }
         showToast('策略摘要已复制');
       });
-      document.getElementById('resetAllTiersBtn').addEventListener('click', () => {
-        state.lockedTiers = {};
-        saveState();
-        renderStrategy();
-        showToast('全部档位已恢复自动跟随');
-      });
+      document.getElementById('resetAllTiersBtn').addEventListener('click', () => { state.lockedTiers = {}; saveState(); renderStrategy(); showToast('全部档位已恢复自动跟随'); });
       document.getElementById('tiersList').addEventListener('click', (e) => {
         const btn = e.target.closest('.tier-row-btn');
         if (!btn) return;
@@ -1422,56 +1490,50 @@
         const grams = parseFloat(document.getElementById('tmGramsInput').value);
         if (!Number.isFinite(sell) || !Number.isFinite(buy) || !Number.isFinite(grams) || grams <= 0) { showToast('请输入有效参数'); return; }
         state.lockedTiers[editingTierIdx] = { sell, buy, grams };
-        saveState();
-        renderStrategy();
-        closeModal('tierModal');
-        showToast('档位已保存并锁定');
+        saveState(); renderStrategy(); closeModal('tierModal'); showToast('档位已保存并锁定');
       });
-      document.getElementById('tmAutoBtn').addEventListener('click', () => {
-        delete state.lockedTiers[editingTierIdx];
-        saveState();
-        renderStrategy();
-        closeModal('tierModal');
-        showToast('该档位已恢复自动跟随');
-      });
+      document.getElementById('tmAutoBtn').addEventListener('click', () => { delete state.lockedTiers[editingTierIdx]; saveState(); renderStrategy(); closeModal('tierModal'); showToast('该档位已恢复自动跟随'); });
       document.getElementById('tmFillLedgerBtn').addEventListener('click', () => {
         document.getElementById('ledgerSellInput').value = document.getElementById('tmSellInput').value;
         document.getElementById('ledgerBuyInput').value = document.getElementById('tmBuyInput').value;
         document.getElementById('ledgerGramsInput').value = document.getElementById('tmGramsInput').value;
-        closeModal('tierModal');
-        showToast('已填入下方倒T记账栏');
+        closeModal('tierModal'); showToast('已填入下方倒T记账栏');
       });
 
-      // 记账
+      // 记账（含一键按现价接回）
       document.getElementById('addDoneTradeBtn').addEventListener('click', () => {
         const sell = parseFloat(document.getElementById('ledgerSellInput').value);
         const buy = parseFloat(document.getElementById('ledgerBuyInput').value);
         const grams = parseFloat(document.getElementById('ledgerGramsInput').value);
         if (!Number.isFinite(sell) || !Number.isFinite(buy) || !Number.isFinite(grams) || grams <= 0) { showToast('请完整填写卖出价、接回价与克重'); return; }
         state.ledger.unshift({ id: Date.now(), sell, buy, grams, status: 'done' });
-        saveState();
-        renderMarket();
-        renderStrategy();
-        showToast('已记录一笔完整倒T并摊薄均价');
+        saveState(); renderMarket(); renderStrategy(); showToast('已记录一笔完整倒T并摊薄均价');
       });
       document.getElementById('addOpenTradeBtn').addEventListener('click', () => {
         const sell = parseFloat(document.getElementById('ledgerSellInput').value);
         const grams = parseFloat(document.getElementById('ledgerGramsInput').value);
         if (!Number.isFinite(sell) || !Number.isFinite(grams) || grams <= 0) { showToast('请填写卖出价与克重'); return; }
         state.ledger.unshift({ id: Date.now(), sell, buy: 0, grams, status: 'open' });
-        saveState();
-        renderMarket();
-        renderStrategy();
-        showToast('已记录在途高抛单（待接回）');
+        saveState(); renderMarket(); renderStrategy(); showToast('已记录在途高抛单（待接回）');
       });
       document.getElementById('ledgerHistoryList').addEventListener('click', (e) => {
-        const btn = e.target.closest('.del-ledger-btn');
-        if (!btn) return;
-        const id = Number(btn.dataset.delLedger);
-        state.ledger = state.ledger.filter(x => x.id !== id);
-        saveState();
-        renderMarket();
-        renderStrategy();
+        const closeBtn = e.target.closest('.close-ledger-btn');
+        if (closeBtn) {
+          const item = state.ledger.find(x => x.id === Number(closeBtn.dataset.closeLedger));
+          if (item) {
+            const curBuy = +(getRefRmb() + getBankInfo().spread / 2).toFixed(2);
+            item.buy = curBuy;
+            item.status = 'done';
+            saveState(); renderMarket(); renderStrategy();
+            showToast(`已按现价 ¥${curBuy} 完结接回`);
+          }
+          return;
+        }
+        const delBtn = e.target.closest('.del-ledger-btn');
+        if (delBtn) {
+          state.ledger = state.ledger.filter(x => x.id !== Number(delBtn.dataset.delLedger));
+          saveState(); renderMarket(); renderStrategy();
+        }
       });
 
       // 焦点与快讯
@@ -1480,17 +1542,8 @@
         const title = document.getElementById('fmTitle').value.trim();
         const time = document.getElementById('fmTime').value;
         if (!title || !time) { showToast('请填写标题和计划时间'); return; }
-        state.customFocus.unshift({
-          id: 'cf_' + Date.now(),
-          title,
-          keywords: document.getElementById('fmKeywords').value.trim(),
-          time: time + ':00+08:00',
-          plan: document.getElementById('fmPlan').value.trim()
-        });
-        saveState();
-        renderNewsTab();
-        closeModal('focusModal');
-        showToast('自建焦点已保存');
+        state.customFocus.unshift({ id: 'cf_' + Date.now(), title, keywords: document.getElementById('fmKeywords').value.trim(), time: time + ':00+08:00', plan: document.getElementById('fmPlan').value.trim() });
+        saveState(); renderNewsTab(); closeModal('focusModal'); showToast('自建焦点已保存');
       });
       document.querySelectorAll('.focus-filter-btn').forEach(b => b.addEventListener('click', () => {
         state.focusFilter = b.dataset.ff;
@@ -1502,9 +1555,35 @@
       }));
       document.getElementById('goldOnlyToggle').addEventListener('change', renderNewsTab);
 
-      // 推演沙盘与情景
+      // 推演宏观基准校准 & 沙盘
+      document.getElementById('toggleMacroEditBtn').addEventListener('click', () => {
+        const panel = document.getElementById('macroEditPanel');
+        panel.classList.toggle('hidden');
+        document.getElementById('meDxy').value = state.macroBase.dxy;
+        document.getElementById('meYield').value = state.macroBase.yield10y;
+        document.getElementById('meOil').value = state.macroBase.brent;
+        document.getElementById('meFx').value = state.macroBase.usdCny;
+      });
+      document.getElementById('saveMacroBaseBtn').addEventListener('click', () => {
+        const dxy = parseFloat(document.getElementById('meDxy').value);
+        const y10 = parseFloat(document.getElementById('meYield').value);
+        const oil = parseFloat(document.getElementById('meOil').value);
+        const fx = parseFloat(document.getElementById('meFx').value);
+        if (!Number.isFinite(dxy) || !Number.isFinite(y10) || !Number.isFinite(oil) || !Number.isFinite(fx)) { showToast('请输入有效宏观数值'); return; }
+        state.macroBase = { dxy, yield10y: y10, brent: oil, usdCny: fx };
+        saveState(); renderMacroCards(); applySimPreset('reset');
+        document.getElementById('macroEditPanel').classList.add('hidden');
+        showToast('宏观基准锚点已更新');
+      });
+      document.getElementById('resetMacroBaseBtn').addEventListener('click', () => {
+        state.macroBase = { ...DEFAULT_MACRO };
+        saveState(); renderMacroCards(); applySimPreset('reset');
+        document.getElementById('macroEditPanel').classList.add('hidden');
+        showToast('已恢复 12/31 核验基准');
+      });
+
       ['simDxy', 'simYield', 'simOil', 'simFx'].forEach(id => document.getElementById(id).addEventListener('input', updateSimulator));
-      document.getElementById('simResetBtn').addEventListener('click', () => { applySimPreset('reset'); showToast('沙盘已恢复至 12/31 基准'); });
+      document.getElementById('simResetBtn').addEventListener('click', () => { applySimPreset('reset'); showToast('沙盘已恢复基准'); });
       document.querySelectorAll('.sim-preset-btn').forEach(b => b.addEventListener('click', () => applySimPreset(b.dataset.preset)));
       document.querySelectorAll('.sc-tab-btn').forEach(b => b.addEventListener('click', () => { state.activeScenario = b.dataset.sc; saveState(); renderForecastTab(); }));
       document.getElementById('unitRmbBtn').addEventListener('click', () => { state.chartUnit = 'rmb'; saveState(); initForecastChart(); });
@@ -1516,21 +1595,11 @@
         state.settings.sourcePref = document.getElementById('setSourcePref').value;
         state.settings.minDiff = Number(document.getElementById('setMinDiff').value) || 22;
         state.settings.alertSound = document.getElementById('setAlertSound').checked;
-        saveState();
-        setupTimer();
-        renderStrategy();
-        closeModal('settingsModal');
-        showToast('面板设置已保存');
+        saveState(); setupTimer(); renderStrategy(); closeModal('settingsModal'); showToast('面板设置已保存');
       });
       document.getElementById('resetDemoBtn').addEventListener('click', () => {
         state = structuredClone(DEFAULT_STATE);
-        saveState();
-        renderMarket();
-        renderStrategy();
-        renderNewsTab();
-        updateSimulator();
-        renderForecastTab();
-        closeModal('settingsModal');
+        saveState(); renderMarket(); renderStrategy(); renderNewsTab(); applySimPreset('reset'); renderForecastTab(); closeModal('settingsModal');
         showToast('已重置为隐私示例数据');
       });
       document.getElementById('openDiagBtn').addEventListener('click', () => { closeModal('settingsModal'); openModal('diagModal'); });
@@ -1542,9 +1611,9 @@
           const t0 = performance.now();
           try {
             const res = await fn();
-            rows.push(`<div class="flex justify-between text-emerald-400"><span>${res.source}</span><span>$${res.price.toFixed(2)} (${Math.round(performance.now() - t0)}ms)</span></div>`);
+            rows.push(`<div class="flex justify-between up-text"><span>${res.source}</span><span>$${res.price.toFixed(2)} (${Math.round(performance.now() - t0)}ms)</span></div>`);
           } catch (e) {
-            rows.push(`<div class="flex justify-between text-rose-400"><span>${k}</span><span>超时/不可达</span></div>`);
+            rows.push(`<div class="flex justify-between down-text"><span>${k}</span><span>超时/不可达</span></div>`);
           }
         }
         box.innerHTML = rows.join('');
@@ -1565,23 +1634,15 @@
         try {
           const parsed = JSON.parse(document.getElementById('backupTextarea').value);
           state = { ...structuredClone(DEFAULT_STATE), ...parsed };
-          saveState();
-          renderMarket();
-          renderStrategy();
-          renderNewsTab();
-          updateSimulator();
-          renderForecastTab();
-          closeModal('backupModal');
+          saveState(); renderMarket(); renderStrategy(); renderNewsTab(); applySimPreset('reset'); renderForecastTab(); closeModal('backupModal');
           showToast('备份数据已导入');
-        } catch (e) {
-          showToast('JSON 格式有误，导入失败');
-        }
+        } catch (e) { showToast('JSON 格式有误，导入失败'); }
       });
 
       renderMarket();
       renderStrategy();
       renderNewsTab();
-      updateSimulator();
+      applySimPreset('reset');
       switchTab(state.activeTab || 'forecast');
       setupTimer();
     });
